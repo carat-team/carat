@@ -2,16 +2,16 @@
 
 import type { ProductVolume } from '@/types';
 
-// UI form values. Add conversion to REST attributes during API integration.
+// UI form values. An empty volume input is represented by null.
 export type ProductFormValues = {
   fullName: string;
   tnVedCode: string;
   tnVedCode10: string;
   gtin: string;
   brand: string;
-  country: string;
+  country: string[];
   perfumeryType: string;
-  volume: ProductVolume;
+  volume: Omit<ProductVolume, 'value'> & { value: number | null };
   packageType: string;
   packMaterial: string;
   standardNumber: string[];

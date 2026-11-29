@@ -1,4 +1,4 @@
-name: Carat
+name: carat
 
 # Database and object storage settings for the backend containers, values from the root .env
 x-backend-env: &backend-env
