@@ -20,3 +20,9 @@ class User:
     created_at: datetime
     # Never printed: a hash in a log or a failed test is still a leak
     password_hash: str = field(repr=False)
+
+
+@dataclass(frozen=True)
+class AccessToken:
+    token: str
+    expires_in: int  # seconds

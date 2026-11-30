@@ -8,3 +8,7 @@ concurrency = 2
 
 [health]
 timeout_seconds = 3
+
+[tokens]
+# How long a login stays valid, in minutes
+access_token_minutes = 60

@@ -4,7 +4,13 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from carat_backend.domain.errors import InvalidInputError, NotFoundError
+from carat_backend.domain.errors import (
+    AuthenticationError,
+    ConflictError,
+    InvalidInputError,
+    NotFoundError,
+    PermissionDeniedError,
+)
 
 # Request parts that mean nothing to the frontend: `body.attributes.volume.value` becomes `volume.value`
 REQUEST_PARTS = {"body", "form", "query", "path"}
@@ -57,3 +63,15 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(NotFoundError)
     def handle_not_found(request: Request, error: NotFoundError) -> JSONResponse:
         return JSONResponse(status_code=404, content={"detail": str(error)})
+
+    @app.exception_handler(AuthenticationError)
+    def handle_authentication(request: Request, error: AuthenticationError) -> JSONResponse:
+        return JSONResponse(status_code=401, content={"detail": str(error)}, headers={"WWW-Authenticate": "Bearer"})
+
+    @app.exception_handler(PermissionDeniedError)
+    def handle_permission_denied(request: Request, error: PermissionDeniedError) -> JSONResponse:
+        return JSONResponse(status_code=403, content={"detail": str(error)})
+
+    @app.exception_handler(ConflictError)
+    def handle_conflict(request: Request, error: ConflictError) -> JSONResponse:
+        return JSONResponse(status_code=409, content={"detail": str(error)})

@@ -49,3 +49,18 @@ def test_database_and_object_storage_come_from_the_environment(monkeypatch: pyte
     assert settings.object_storage.secure is True
     assert settings.object_storage.bucket == "carat-photos"
     assert settings.object_storage.access_key == "key"
+
+
+def test_token_lifetime_comes_from_the_settings_file(tmp_path: Path) -> None:
+    settings_file = tmp_path / "settings.toml"
+    settings_file.write_text("[tokens]\naccess_token_minutes = 5\n")
+
+    assert load_settings(settings_file).tokens.access_token_minutes == 5
+
+
+def test_token_lifetime_is_not_read_from_the_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("JWT_ACCESS_TOKEN_MINUTES", "99")
+    settings_file = tmp_path / "settings.toml"
+    settings_file.write_text("")
+
+    assert load_settings(settings_file).tokens.access_token_minutes == 60
