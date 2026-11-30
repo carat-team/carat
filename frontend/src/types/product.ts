@@ -55,13 +55,11 @@ export interface Product {
 }
 
 export interface ProductListItem {
-  gtin: string;
-  createdAt: string;
-  photoUrl?: string;
-  fullName: string;
-  category: string;
-  packagesCount: number;
-  brand?: string;
-  state: ProductState;
+  id: string;
+  name: string | null;
   status: CardStatus;
+  gtin: string | null;
+  brand: string | null;
+  createdAt: string;
+  photoUrl: string | null;
 }

@@ -1,4 +1,4 @@
-import type { ProductVolume } from '@/types';
+import type { ProductListItem, ProductVolume } from '@/types';
 import { isAxiosError } from 'axios';
 import { apiClient } from './client';
 
@@ -18,6 +18,9 @@ export type ProductAttributes = {
 
 type ProductChanges = { [Key in keyof ProductAttributes]?: ProductAttributes[Key] | null };
 type ProductResponse = { id: string; attributes: Partial<ProductAttributes> };
+
+export const listProducts = async (signal: AbortSignal) =>
+  (await apiClient.get<ProductListItem[]>('/api/products', { signal })).data;
 
 export const getProduct = async (id: string, signal: AbortSignal) =>
   (await apiClient.get<ProductResponse>(`/api/products/${encodeURIComponent(id)}`, { signal }))
