@@ -26,7 +26,7 @@ export type ProductVolumeUnit = 'л' | 'мл' | 'г';
 export type ProductStandardNumber = 'ТР ТС 009/2011' | 'ТР ТС 029/2012' | 'ТР ТС 005/2011';
 
 export interface ProductVolume {
-  value: number;
+  value: number | null;
   unit: ProductVolumeUnit;
 }
 
