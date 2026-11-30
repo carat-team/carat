@@ -1,4 +1,4 @@
-import { getProduct, productErrorMessage, saveProduct } from '@/api/products';
+import { productErrorMessage, productsApi } from '@/api/products';
 import { Container } from '@/components/ui';
 import { useEffect, useState } from 'react';
 import { FormProvider } from 'react-hook-form';
@@ -21,7 +21,8 @@ export const ProductPage = ({ productId }: { productId?: string }) => {
     if (!productId) return;
     const controller = new AbortController();
 
-    getProduct(productId, controller.signal)
+    productsApi
+      .getProduct(productId, controller.signal)
       .then(({ attributes }) => {
         if (!controller.signal.aborted) reset(attributesToForm(attributes));
       })
@@ -40,7 +41,10 @@ export const ProductPage = ({ productId }: { productId?: string }) => {
   const save = handleSubmit(async (values) => {
     setSaveError('');
     try {
-      const product = await saveProduct(productId, formToAttributes(values));
+      const productData = { attributes: formToAttributes(values) };
+      const product = productId
+        ? await productsApi.updateProduct(productId, productData)
+        : await productsApi.createProduct(productData);
       navigate(`~/product/${product.id}/saved`);
     } catch (error) {
       setSaveError(productErrorMessage(error, 'Не удалось сохранить карточку. Повторите попытку.'));

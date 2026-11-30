@@ -11,7 +11,7 @@ export type ProductFormValues = {
   brand: string;
   country: string[];
   perfumeryType: string;
-  volume: Omit<ProductVolume, 'value'> & { value: number | null };
+  volume: ProductVolume;
   packageType: string;
   packMaterial: string;
   standardNumber: string[];
