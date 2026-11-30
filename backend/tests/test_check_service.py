@@ -1,12 +1,14 @@
 import threading
 import uuid
 from datetime import UTC, datetime
+from unittest.mock import MagicMock
 
 from carat_algorithms.core import CheckResult, CheckStatus, ProductCard
 
 from carat_backend.domain.models import Photo, Product, ProductStatus
 from carat_backend.services.checks import CheckRunner, CheckService
 from carat_backend.services.products import ProductService
+from carat_backend.storage.database import SessionFactory
 from carat_backend.storage.object_store import PhotoObjectStore
 
 PRODUCT_ID = uuid.uuid4()
@@ -65,7 +67,8 @@ class BlockingCheck:
 def test_waiting_request_loads_no_photos_until_it_gets_a_slot() -> None:
     store = CountingStore()
     check = BlockingCheck()
-    service = CheckService(FixedProducts(), store, CheckRunner([check]), concurrency=1)
+    session_factory = MagicMock(spec=SessionFactory)
+    service = CheckService(FixedProducts(), store, CheckRunner([check]), session_factory, concurrency=1)
     first = threading.Thread(target=service.check, args=(PRODUCT_ID,))
     second = threading.Thread(target=service.check, args=(PRODUCT_ID,))
 
@@ -75,7 +78,9 @@ def test_waiting_request_loads_no_photos_until_it_gets_a_slot() -> None:
     second.join(timeout=0.2)
 
     assert store.loads == 1
+    assert session_factory.begin.call_count == 0
     check.release.set()
     first.join(timeout=5)
     second.join(timeout=5)
     assert store.loads == 2
+    assert session_factory.begin.call_count == 2

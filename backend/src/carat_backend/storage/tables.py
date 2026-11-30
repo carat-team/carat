@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, func
+from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -54,3 +54,16 @@ class PhotoRow(Base):
     size_bytes: Mapped[int] = mapped_column(Integer)
     object_key: Mapped[str] = mapped_column(String(255))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class CheckRunRow(Base):
+    """A snapshot of the card and the results produced by one check run."""
+
+    __tablename__ = "product_check_runs"
+    __table_args__ = (Index("ix_product_check_runs_product_id_checked_at_id", "product_id", "checked_at", "id"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"))
+    checked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    product_snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    results: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)

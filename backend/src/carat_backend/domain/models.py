@@ -4,6 +4,8 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
+from carat_algorithms.core import CheckResult
+
 
 class ProductStatus(StrEnum):
     DRAFT = "draft"
@@ -32,3 +34,11 @@ class Product:
     # Card fields keyed by their API names (fullName, volume, ...), values as stored JSON
     attributes: dict[str, Any]
     photos: tuple[Photo, ...]
+
+
+@dataclass(frozen=True)
+class CheckRun:
+    id: uuid.UUID
+    checked_at: datetime
+    product: Product
+    results: list[CheckResult]

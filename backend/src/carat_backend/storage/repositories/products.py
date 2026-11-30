@@ -2,7 +2,7 @@ import uuid
 from typing import Any
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from carat_backend.domain.models import Photo, Product, ProductStatus
 from carat_backend.storage.tables import PhotoRow, ProductAttributeRow, ProductRow
@@ -19,7 +19,10 @@ class ProductRepository:
         return [_product(row) for row in rows]
 
     def get(self, product_id: uuid.UUID) -> Product | None:
-        row = self._session.get(ProductRow, product_id)
+        # A check needs the product and its relationships from the same PostgreSQL statement snapshot.
+        row = self._session.get(
+            ProductRow, product_id, options=(joinedload(ProductRow.attributes), joinedload(ProductRow.photos))
+        )
         return _product(row) if row else None
 
     def create(self, attributes: dict[str, Any]) -> Product:
