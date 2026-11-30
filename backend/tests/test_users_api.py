@@ -68,7 +68,7 @@ def test_login_returns_a_bearer_token(client: TestClient, users: UserService) ->
     assert response.status_code == 200
     body = response.json()
     assert body["token_type"] == "bearer"
-    assert body["expires_in"] == 3600
+    assert body["expires_in"] == 900
     assert body["access_token"]
 
 

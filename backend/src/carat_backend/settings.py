@@ -91,8 +91,9 @@ class HealthSettings(BaseModel):
 
 
 class TokenSettings(BaseModel):
-    # How long a login stays valid; there are no refresh tokens yet
-    access_token_minutes: int = Field(default=60, ge=1)
+    # The access token is short, so a stolen one stops working soon; the refresh token keeps people logged in
+    access_token_minutes: int = Field(default=15, ge=1)
+    refresh_token_days: int = Field(default=7, ge=1)
 
 
 class Settings(BaseModel):

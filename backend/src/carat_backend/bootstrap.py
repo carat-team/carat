@@ -51,5 +51,11 @@ def build_services(settings: Settings) -> Services:
             probe_timeout,
         ),
         users=users,
-        auth=AuthService(users, settings.jwt.secret, timedelta(minutes=settings.tokens.access_token_minutes)),
+        auth=AuthService(
+            users,
+            session_factory,
+            settings.jwt.secret,
+            timedelta(minutes=settings.tokens.access_token_minutes),
+            timedelta(days=settings.tokens.refresh_token_days),
+        ),
     )
