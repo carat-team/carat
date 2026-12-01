@@ -37,7 +37,7 @@ class ProductRepository:
 
     def update_attributes(self, product_id: uuid.UUID, changes: dict[str, Any]) -> Product | None:
         """Set every changed attribute; a None value removes the attribute."""
-        row = self._session.get(ProductRow, product_id)
+        row = self._session.get(ProductRow, product_id, with_for_update=True)
         if row is None:
             return None
         current = {attribute.attribute_key: attribute for attribute in row.attributes}
@@ -51,8 +51,16 @@ class ProductRepository:
                 row.attributes.append(ProductAttributeRow(attribute_key=key, value_json=value))
         return self._touch(row)
 
+    def delete(self, product_id: uuid.UUID) -> tuple[str, ...] | None:
+        row = self._session.get(ProductRow, product_id, with_for_update=True)
+        if row is None:
+            return None
+        photo_keys = tuple(photo.object_key for photo in row.photos)
+        self._session.delete(row)
+        return photo_keys
+
     def add_photo(self, photo: Photo) -> Photo | None:
-        row = self._session.get(ProductRow, photo.product_id)
+        row = self._session.get(ProductRow, photo.product_id, with_for_update=True)
         if row is None:
             return None
         row.photos.append(
@@ -73,14 +81,15 @@ class ProductRepository:
         return _photo(row) if row and row.product_id == product_id else None
 
     def delete_photo(self, product_id: uuid.UUID, photo_id: uuid.UUID) -> Photo | None:
+        product = self._session.get(ProductRow, product_id, with_for_update=True)
+        if product is None:
+            return None
         row = self._session.get(PhotoRow, photo_id)
         if row is None or row.product_id != product_id:
             return None
         photo = _photo(row)
         self._session.delete(row)
-        product = self._session.get(ProductRow, product_id)
-        if product is not None:
-            self._touch(product)
+        self._touch(product)
         return photo
 
     def _touch(self, row: ProductRow) -> Product:

@@ -29,7 +29,7 @@ class Services:
 def build_services(settings: Settings) -> Services:
     session_factory = create_session_factory(settings.database.url)
     store = create_photo_object_store(settings.object_storage)
-    products = ProductService(session_factory)
+    products = ProductService(session_factory, store)
     probe_timeout = settings.health.timeout_seconds
     return Services(
         products=products,

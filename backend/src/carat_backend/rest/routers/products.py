@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Body
+from fastapi import APIRouter, Body, status
 
 from carat_backend.rest.dependencies import ServicesDependency
 from carat_backend.rest.schemas.products import ProductCreate, ProductListItem, ProductOut, ProductUpdate
@@ -29,3 +29,8 @@ def get_product(product_id: uuid.UUID, services: ServicesDependency) -> ProductO
 def update_product(product_id: uuid.UUID, body: ProductUpdate, services: ServicesDependency) -> ProductOut:
     changes = body.attributes.model_dump(by_alias=True, exclude_unset=True)
     return ProductOut.from_domain(services.products.update(product_id, changes))
+
+
+@router.delete("/{product_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_product(product_id: uuid.UUID, services: ServicesDependency) -> None:
+    services.products.delete(product_id)
