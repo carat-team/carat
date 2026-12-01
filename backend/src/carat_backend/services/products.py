@@ -1,18 +1,36 @@
+import logging
 import uuid
 from typing import Any
 
 from carat_backend.domain.errors import NotFoundError
 from carat_backend.domain.models import Product
 from carat_backend.storage.database import SessionFactory
+from carat_backend.storage.object_store import PhotoObjectStore
 from carat_backend.storage.repositories.products import ProductRepository
+
+logger = logging.getLogger(__name__)
 
 # Perfumery only: the TN VED group is filled in automatically (CARAT_MVP, sheet 01)
 DEFAULT_ATTRIBUTES: dict[str, Any] = {"tnVedCode": "3303"}
 
 
 class ProductService:
-    def __init__(self, session_factory: SessionFactory) -> None:
+    def __init__(self, session_factory: SessionFactory, store: PhotoObjectStore) -> None:
         self._session_factory = session_factory
+        self._store = store
+
+    def delete(self, product_id: uuid.UUID) -> None:
+        with self._session_factory.begin() as session:
+            photo_keys = ProductRepository(session).delete(product_id)
+        if photo_keys is None:
+            raise NotFoundError(f"Product {product_id} not found")
+
+        # After the commit, storage failures cannot leave rows pointing to deleted files.
+        for key in photo_keys:
+            try:
+                self._store.delete(key)
+            except Exception:
+                logger.warning("Could not remove photo object after product deletion")
 
     def list(self) -> list[Product]:
         with self._session_factory.begin() as session:

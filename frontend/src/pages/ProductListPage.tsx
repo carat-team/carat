@@ -15,6 +15,8 @@ export const ProductListPage = () => {
   const [, navigate] = useLocation();
   const [catalog, setCatalog] = useState<CatalogState>({ status: 'loading' });
   const [request, setRequest] = useState(0);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -39,6 +41,27 @@ export const ProductListPage = () => {
   const retry = () => {
     setCatalog({ status: 'loading' });
     setRequest((previous) => previous + 1);
+  };
+
+  const deleteProduct = async (product: ProductListItem) => {
+    const name = product.name || 'Без наименования';
+    if (!window.confirm(`Удалить карточку «${name}» вместе с её фотографиями и историей проверок?`))
+      return;
+
+    setDeletingId(product.id);
+    setDeleteError('');
+    try {
+      await productsApi.deleteProduct(product.id);
+      setCatalog((current) =>
+        current.status === 'ready'
+          ? { ...current, products: current.products.filter(({ id }) => id !== product.id) }
+          : current,
+      );
+    } catch (error) {
+      setDeleteError(productErrorMessage(error, 'Не удалось удалить карточку.'));
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   return (
@@ -83,12 +106,19 @@ export const ProductListPage = () => {
               </Button>
             </div>
           )}
+          {deleteError && (
+            <p role="alert" className="mt-4 text-sm text-red-700">
+              {deleteError}
+            </p>
+          )}
           {catalog.status === 'ready' && catalog.products.length === 0 && (
             <p className="mt-8 text-sm text-slate-500">Карточек пока нет.</p>
           )}
           {catalog.status === 'ready' && catalog.products.length > 0 && (
             <ProductTable
               products={catalog.products}
+              deletingId={deletingId}
+              onDeleteProduct={deleteProduct}
               onOpenProduct={(id) => navigate(`/product/${id}/registration`)}
             />
           )}

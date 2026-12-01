@@ -1,7 +1,7 @@
 import type { ProductListItem } from '@/types';
 import { isAxiosError } from 'axios';
 import { apiClient } from '../client';
-import type { ProductRequestData, ProductResponse } from './types';
+import type { CheckResult, CheckRun, ProductRequestData, ProductResponse } from './types';
 
 export const productsApi = {
   listProducts: async (signal: AbortSignal) => {
@@ -15,6 +15,25 @@ export const productsApi = {
       {
         signal,
       },
+    );
+    return response.data;
+  },
+
+  deleteProduct: async (id: string) => {
+    await apiClient.delete(`/api/products/${encodeURIComponent(id)}`);
+  },
+
+  runChecks: async (id: string) => {
+    const response = await apiClient.post<CheckResult[]>(
+      `/api/products/${encodeURIComponent(id)}/check`,
+    );
+    return response.data;
+  },
+
+  getCheckHistory: async (id: string, signal?: AbortSignal) => {
+    const response = await apiClient.get<CheckRun[]>(
+      `/api/products/${encodeURIComponent(id)}/check/history`,
+      { signal },
     );
     return response.data;
   },

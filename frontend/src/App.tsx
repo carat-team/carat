@@ -1,5 +1,6 @@
 import { Header } from '@/components/Header';
 import { DraftSavedPage, NotFoundPage, ProductListPage, ProductPage } from '@/pages';
+import { ProductChecksPage } from '@/pages/ProductChecksPage';
 import { Route, Switch } from 'wouter';
 
 function App() {
@@ -18,6 +19,9 @@ function App() {
           <ProductPage />
         </Route>
         <Route path="/product/:id/saved">{({ id }) => <DraftSavedPage productId={id} />}</Route>
+        <Route path="/product/:id/checks">
+          {({ id }) => <ProductChecksPage key={id} productId={id} />}
+        </Route>
         <Route path="/product/:id" nest>
           {({ id }) => <ProductPage key={id} productId={id} />}
         </Route>

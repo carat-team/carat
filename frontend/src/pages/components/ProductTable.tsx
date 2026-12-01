@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui';
 import type { CardStatus, ProductListItem } from '@/types';
+import { Link } from 'wouter';
 import { IconArrowRight } from '@tabler/icons-react';
 
 const PRODUCT_GROUP = 'Парфюмерия';
@@ -14,9 +15,16 @@ const STATUS_LABELS: Record<CardStatus, string> = {
 type ProductTableProps = {
   products: readonly ProductListItem[];
   onOpenProduct: (id: string) => void;
+  onDeleteProduct: (product: ProductListItem) => void;
+  deletingId: string | null;
 };
 
-export const ProductTable = ({ products, onOpenProduct }: ProductTableProps) => (
+export const ProductTable = ({
+  products,
+  onOpenProduct,
+  onDeleteProduct,
+  deletingId,
+}: ProductTableProps) => (
   <div className="mt-8 overflow-x-auto">
     <table className="w-full min-w-[760px] border-separate border-spacing-0">
       <thead>
@@ -50,15 +58,27 @@ export const ProductTable = ({ products, onOpenProduct }: ProductTableProps) => 
             </td>
 
             <td>
-              <Button
-                variant="outline"
-                size="small"
-                onClick={() => onOpenProduct(product.id)}
-                className="mx-auto"
-              >
-                Открыть
-                <IconArrowRight size={16} />
-              </Button>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <Button variant="outline" size="small" onClick={() => onOpenProduct(product.id)}>
+                  Открыть
+                  <IconArrowRight size={16} />
+                </Button>
+                <Link
+                  href={`/product/${product.id}/checks`}
+                  className="rounded-md px-3 py-2 text-sm text-action hover:underline"
+                >
+                  Проверки
+                </Link>
+                <Button
+                  variant="outline"
+                  size="small"
+                  className="text-red-700"
+                  disabled={deletingId !== null}
+                  onClick={() => onDeleteProduct(product)}
+                >
+                  {deletingId === product.id ? 'Удаление…' : 'Удалить'}
+                </Button>
+              </div>
             </td>
           </tr>
         ))}
