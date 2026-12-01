@@ -6,8 +6,11 @@ from collections.abc import Sequence
 
 from carat_algorithms.core import CardPhoto, Check, CheckResult, CheckStatus, ProductCard
 
+from carat_backend.domain.models import CheckRun
 from carat_backend.services.products import ProductService
+from carat_backend.storage.database import SessionFactory
 from carat_backend.storage.object_store import PhotoObjectStore
+from carat_backend.storage.repositories.check_runs import CheckRunRepository
 
 logger = logging.getLogger(__name__)
 
@@ -46,14 +49,20 @@ class CheckRunner:
 
 
 class CheckService:
-    """Builds a ProductCard from a stored product and runs the checks on it."""
+    """Runs checks on a stored product and records the card and results together."""
 
     def __init__(
-        self, products: ProductService, store: PhotoObjectStore, runner: CheckRunner, concurrency: int
+        self,
+        products: ProductService,
+        store: PhotoObjectStore,
+        runner: CheckRunner,
+        session_factory: SessionFactory,
+        concurrency: int,
     ) -> None:
         self._products = products
         self._store = store
         self._runner = runner
+        self._session_factory = session_factory
         self._semaphore = threading.BoundedSemaphore(concurrency)
 
     def check(self, product_id: uuid.UUID) -> list[CheckResult]:
@@ -68,4 +77,12 @@ class CheckService:
                 )
                 for photo in product.photos
             )
-            return self._runner.run(ProductCard.model_validate({**product.attributes, "photos": photos}))
+            results = self._runner.run(ProductCard.model_validate({**product.attributes, "photos": photos}))
+        with self._session_factory.begin() as session:
+            CheckRunRepository(session).add(product, results)
+        return results
+
+    def history(self, product_id: uuid.UUID) -> list[CheckRun]:
+        self._products.get(product_id)
+        with self._session_factory.begin() as session:
+            return CheckRunRepository(session).list(product_id)
