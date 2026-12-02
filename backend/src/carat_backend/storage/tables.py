@@ -4,7 +4,6 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-
 from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, func, true
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship

@@ -1,7 +1,7 @@
 """Create users table
 
 Revision ID: c4e8a1f07b25
-Revises: a82f5d9e609e
+Revises: a0b8e5dac001
 Create Date: 2026-11-25 12:00:00.000000
 """
 
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "c4e8a1f07b25"
-down_revision: str | Sequence[str] | None = "a82f5d9e609e"
+down_revision: str | Sequence[str] | None = "a0b8e5dac001"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
