@@ -20,6 +20,9 @@ class ProductRow(Base):
     __tablename__ = "products"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    owner_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", name="fk_products_owner_id_users", ondelete="SET NULL"), index=True, default=None
+    )
     status: Mapped[str] = mapped_column(String(32), default=ProductStatus.DRAFT.value)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

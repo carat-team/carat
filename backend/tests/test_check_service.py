@@ -5,6 +5,7 @@ from unittest.mock import MagicMock
 
 from carat_algorithms.core import CheckResult, CheckStatus, ProductCard
 
+from carat_backend.domain.auth import User
 from carat_backend.domain.models import Photo, Product, ProductStatus
 from carat_backend.services.checks import CheckRunner, CheckService
 from carat_backend.services.products import ProductService
@@ -18,7 +19,7 @@ class FixedProducts(ProductService):
     def __init__(self) -> None:
         pass
 
-    def get(self, product_id: uuid.UUID) -> Product:
+    def get(self, product_id: uuid.UUID, actor: User | None = None) -> Product:
         photo = Photo(
             id=uuid.uuid4(),
             product_id=product_id,
