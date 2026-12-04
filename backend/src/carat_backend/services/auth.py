@@ -44,12 +44,14 @@ class AuthService:
         secret: SecretStr,
         access_lifetime: timedelta,
         refresh_lifetime: timedelta,
+        session_lifetime: timedelta = timedelta(days=30),
     ) -> None:
         self._users = users
         self._session_factory = session_factory
         self._secret = secret.get_secret_value()
         self._access_lifetime = access_lifetime
         self._refresh_lifetime = refresh_lifetime
+        self._session_lifetime = session_lifetime
 
     def login(self, email: str, password: str) -> TokenPair:
         user = self._users.authenticate(email, password)
@@ -57,21 +59,26 @@ class AuthService:
         with self._session_factory.begin() as session:
             tokens = RefreshTokenRepository(session)
             tokens.purge_expired(now - PURGE_AFTER)
-            return self._issue(tokens, user, uuid.uuid4(), now)
+            return self._issue(tokens, user, uuid.uuid4(), now, now)
 
     def refresh(self, refresh_token: str) -> TokenPair:
         now = datetime.now(UTC)
         with self._session_factory.begin() as session:
             tokens = RefreshTokenRepository(session)
             stored = tokens.get_for_update(_hash(refresh_token))
-            if stored is None or stored.revoked_at is not None or stored.expires_at <= now:
+            if (
+                stored is None
+                or stored.revoked_at is not None
+                or stored.expires_at <= now
+                or stored.session_started_at + self._session_lifetime <= now
+            ):
                 raise AuthenticationError(CREDENTIALS_MESSAGE)
             if stored.rotated_at is None:
                 user = UserRepository(session).get(stored.user_id)
                 if user is None or not user.is_active:
                     raise AuthenticationError(CREDENTIALS_MESSAGE)
                 tokens.mark_rotated(stored.id, now)
-                return self._issue(tokens, user, stored.family_id, now)
+                return self._issue(tokens, user, stored.family_id, stored.session_started_at, now)
             tokens.revoke_family(stored.family_id, now)
         # Only a reused token gets here, and the revoke above is committed by now. Raising inside the block
         # would have rolled it back
@@ -98,16 +105,24 @@ class AuthService:
             raise AuthenticationError(CREDENTIALS_MESSAGE)
         return user
 
-    def _issue(self, tokens: RefreshTokenRepository, user: User, family_id: uuid.UUID, now: datetime) -> TokenPair:
+    def _issue(
+        self,
+        tokens: RefreshTokenRepository,
+        user: User,
+        family_id: uuid.UUID,
+        session_started_at: datetime,
+        now: datetime,
+    ) -> TokenPair:
         claims = {"sub": str(user.id), "iat": now, "exp": now + self._access_lifetime, "jti": uuid.uuid4().hex}
         access_token = _jwt_encode(claims, self._secret, algorithm=ALGORITHM)
         refresh_token = secrets.token_urlsafe(32)
-        tokens.add(user.id, family_id, _hash(refresh_token), now + self._refresh_lifetime)
+        refresh_expires_at = min(now + self._refresh_lifetime, session_started_at + self._session_lifetime)
+        tokens.add(user.id, family_id, _hash(refresh_token), session_started_at, refresh_expires_at)
         return TokenPair(
             access_token=access_token,
             expires_in=int(self._access_lifetime.total_seconds()),
             refresh_token=refresh_token,
-            refresh_expires_in=int(self._refresh_lifetime.total_seconds()),
+            refresh_expires_in=max(1, int((refresh_expires_at - now).total_seconds())),
         )
 
 

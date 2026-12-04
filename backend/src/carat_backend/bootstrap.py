@@ -57,5 +57,6 @@ def build_services(settings: Settings) -> Services:
             settings.jwt.secret,
             timedelta(minutes=settings.tokens.access_token_minutes),
             timedelta(days=settings.tokens.refresh_token_days),
+            timedelta(days=settings.tokens.session_max_days),
         ),
     )

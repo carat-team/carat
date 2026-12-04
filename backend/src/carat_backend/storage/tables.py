@@ -92,6 +92,7 @@ class RefreshTokenRow(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     family_id: Mapped[uuid.UUID] = mapped_column(index=True)
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    session_started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     # Set when the token was exchanged for a new one; showing it again later means it was copied
     rotated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

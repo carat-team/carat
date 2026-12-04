@@ -10,6 +10,7 @@ concurrency = 2
 timeout_seconds = 3
 
 [tokens]
-# The access token is short; the refresh token keeps people logged in
+# The access token is short; the refresh token keeps people logged in up to session_max_days
 access_token_minutes = 15
 refresh_token_days = 7
+session_max_days = 30
