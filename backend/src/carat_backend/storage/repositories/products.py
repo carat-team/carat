@@ -59,6 +59,13 @@ class ProductRepository:
                 row.attributes.append(ProductAttributeRow(attribute_key=key, value_json=value))
         return self._touch(row)
 
+    def set_owner(self, product_id: uuid.UUID, owner_id: uuid.UUID | None) -> Product | None:
+        row = self._session.get(ProductRow, product_id)
+        if row is None:
+            return None
+        row.owner_id = owner_id
+        return self._touch(row)
+
     def add_photo(self, photo: Photo, owner_id: uuid.UUID | None = None) -> Photo | None:
         row = self._session.get(ProductRow, photo.product_id)
         if row is None or (owner_id is not None and row.owner_id != owner_id):

@@ -4,8 +4,14 @@ from typing import Annotated
 from fastapi import APIRouter, Body
 
 from carat_backend.rest.dependencies import ServicesDependency
-from carat_backend.rest.schemas.products import ProductCreate, ProductListItem, ProductOut, ProductUpdate
-from carat_backend.rest.security import AccessPrincipal
+from carat_backend.rest.schemas.products import (
+    ProductCreate,
+    ProductListItem,
+    ProductOut,
+    ProductOwnerUpdate,
+    ProductUpdate,
+)
+from carat_backend.rest.security import AccessPrincipal, AdminUser
 
 router = APIRouter(prefix="/api/products", tags=["products"])
 
@@ -39,3 +45,13 @@ def update_product(
 ) -> ProductOut:
     changes = body.attributes.model_dump(by_alias=True, exclude_unset=True)
     return ProductOut.from_domain(services.products.update(product_id, changes, principal.user))
+
+
+@router.put("/{product_id}/owner")
+def set_product_owner(
+    product_id: uuid.UUID,
+    body: ProductOwnerUpdate,
+    services: ServicesDependency,
+    _admin: AdminUser,
+) -> ProductOut:
+    return ProductOut.from_domain(services.products.set_owner(product_id, body.owner_id))

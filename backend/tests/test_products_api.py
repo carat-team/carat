@@ -215,3 +215,91 @@ def test_users_only_see_and_edit_their_own_cards_while_admins_and_api_key_see_al
     assert client.get(photo["url"], headers=admin_headers).status_code == 200
     assert len(client.get(f"/api/products/{alice_card['id']}/check/history", headers=admin_headers).json()) == 1
     assert {row["id"] for row in client.get("/api/products", headers={"X-API-Key": api_key}).json()} == expected_ids
+
+
+def test_admin_can_reassign_and_clear_product_owner(client: TestClient, database_url: str) -> None:
+    users = UserService(create_session_factory(database_url))
+    password = "correct horse battery"
+    alice = users.create(f"{uuid.uuid4().hex[:12]}@example.com", password)
+    bob = users.create(f"{uuid.uuid4().hex[:12]}@example.com", password)
+    admin = users.create(f"{uuid.uuid4().hex[:12]}@example.com", password, Role.ADMIN)
+
+    def bearer(email: str) -> dict[str, str]:
+        token = client.post("/api/auth/login", data={"username": email, "password": password}).json()["access_token"]
+        return {"Authorization": f"Bearer {token}"}
+
+    alice_headers = bearer(alice.email)
+    bob_headers = bearer(bob.email)
+    admin_headers = bearer(admin.email)
+
+    service_card = client.post("/api/products", json={"attributes": {"brand": "Unowned"}}).json()
+    api_key = client.headers.pop("X-API-Key")
+    alice_card = client.post("/api/products", json={"attributes": {"brand": "Alice"}}, headers=alice_headers).json()
+
+    # Neither ordinary users nor the service API key may change ownership
+    assert (
+        client.put(
+            f"/api/products/{alice_card['id']}/owner",
+            json={"ownerId": str(bob.id)},
+            headers=alice_headers,
+        ).status_code
+        == 403
+    )
+    assert (
+        client.put(
+            f"/api/products/{alice_card['id']}/owner",
+            json={"ownerId": str(bob.id)},
+            headers={"X-API-Key": api_key},
+        ).status_code
+        == 403
+    )
+
+    # Validation and not-found cases
+    assert client.put(f"/api/products/{alice_card['id']}/owner", json={}, headers=admin_headers).status_code == 422
+    assert (
+        client.put(
+            f"/api/products/{alice_card['id']}/owner",
+            json={"ownerId": str(uuid.uuid4())},
+            headers=admin_headers,
+        ).status_code
+        == 404
+    )
+    assert (
+        client.put(
+            f"/api/products/{uuid.uuid4()}/owner",
+            json={"ownerId": str(bob.id)},
+            headers=admin_headers,
+        ).status_code
+        == 404
+    )
+
+    # Transfer Alice's card to Bob and assign the unowned card to Alice
+    transferred = client.put(
+        f"/api/products/{alice_card['id']}/owner",
+        json={"ownerId": str(bob.id)},
+        headers=admin_headers,
+    )
+    assert transferred.status_code == 200
+    assert transferred.json()["ownerId"] == str(bob.id)
+    assert client.get(f"/api/products/{alice_card['id']}", headers=alice_headers).status_code == 404
+    assert client.get(f"/api/products/{alice_card['id']}", headers=bob_headers).status_code == 200
+
+    assigned = client.put(
+        f"/api/products/{service_card['id']}/owner",
+        json={"ownerId": str(alice.id)},
+        headers=admin_headers,
+    )
+    assert assigned.status_code == 200
+    assert assigned.json()["ownerId"] == str(alice.id)
+    assert client.get(f"/api/products/{service_card['id']}", headers=alice_headers).status_code == 200
+
+    # Clearing ownership hides the card from ordinary users again
+    cleared = client.put(
+        f"/api/products/{alice_card['id']}/owner",
+        json={"ownerId": None},
+        headers=admin_headers,
+    )
+    assert cleared.status_code == 200
+    assert cleared.json()["ownerId"] is None
+    assert client.get(f"/api/products/{alice_card['id']}", headers=bob_headers).status_code == 404
+    assert client.get(f"/api/products/{alice_card['id']}", headers=admin_headers).status_code == 200
