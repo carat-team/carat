@@ -1,6 +1,7 @@
 import uuid
 from typing import Any
 
+from carat_backend.domain.auth import User, visible_owner_id
 from carat_backend.domain.errors import NotFoundError
 from carat_backend.domain.models import Product
 from carat_backend.storage.database import SessionFactory
@@ -14,26 +15,27 @@ class ProductService:
     def __init__(self, session_factory: SessionFactory) -> None:
         self._session_factory = session_factory
 
-    def list(self) -> list[Product]:
+    def list(self, actor: User | None = None) -> list[Product]:
         with self._session_factory.begin() as session:
-            return ProductRepository(session).list()
+            return ProductRepository(session).list(visible_owner_id(actor))
 
-    def get(self, product_id: uuid.UUID) -> Product:
+    def get(self, product_id: uuid.UUID, actor: User | None = None) -> Product:
         with self._session_factory.begin() as session:
-            product = ProductRepository(session).get(product_id)
+            product = ProductRepository(session).get(product_id, visible_owner_id(actor))
         if product is None:
             raise NotFoundError(f"Product {product_id} not found")
         return product
 
-    def create(self, attributes: dict[str, Any]) -> Product:
+    def create(self, attributes: dict[str, Any], actor: User | None = None) -> Product:
         """Create a draft. Any attribute may be missing: the form decides what is required."""
+        owner_id = actor.id if actor is not None else None
         with self._session_factory.begin() as session:
-            return ProductRepository(session).create({**DEFAULT_ATTRIBUTES, **attributes})
+            return ProductRepository(session).create({**DEFAULT_ATTRIBUTES, **attributes}, owner_id=owner_id)
 
-    def update(self, product_id: uuid.UUID, changes: dict[str, Any]) -> Product:
+    def update(self, product_id: uuid.UUID, changes: dict[str, Any], actor: User | None = None) -> Product:
         """Merge changed attributes into the card; a None value removes the attribute."""
         with self._session_factory.begin() as session:
-            product = ProductRepository(session).update_attributes(product_id, changes)
+            product = ProductRepository(session).update_attributes(product_id, changes, visible_owner_id(actor))
         if product is None:
             raise NotFoundError(f"Product {product_id} not found")
         return product

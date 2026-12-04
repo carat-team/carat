@@ -6,6 +6,7 @@ from collections.abc import Sequence
 
 from carat_algorithms.core import CardPhoto, Check, CheckResult, CheckStatus, ProductCard
 
+from carat_backend.domain.auth import User
 from carat_backend.domain.models import CheckRun
 from carat_backend.services.products import ProductService
 from carat_backend.storage.database import SessionFactory
@@ -65,8 +66,8 @@ class CheckService:
         self._session_factory = session_factory
         self._semaphore = threading.BoundedSemaphore(concurrency)
 
-    def check(self, product_id: uuid.UUID) -> list[CheckResult]:
-        product = self._products.get(product_id)
+    def check(self, product_id: uuid.UUID, actor: User | None = None) -> list[CheckResult]:
+        product = self._products.get(product_id, actor)
         # The limit covers photo loading too, so waiting requests hold no photo bytes in memory
         with self._semaphore:
             photos = tuple(
@@ -82,7 +83,7 @@ class CheckService:
             CheckRunRepository(session).add(product, results)
         return results
 
-    def history(self, product_id: uuid.UUID) -> list[CheckRun]:
-        self._products.get(product_id)
+    def history(self, product_id: uuid.UUID, actor: User | None = None) -> list[CheckRun]:
+        self._products.get(product_id, actor)
         with self._session_factory.begin() as session:
             return CheckRunRepository(session).list(product_id)

@@ -18,6 +18,7 @@ class PhotoSnapshotOut(ApiModel):
 
 class ProductSnapshotOut(ApiModel):
     id: uuid.UUID
+    owner_id: uuid.UUID | None = None
     status: ProductStatus
     created_at: datetime
     updated_at: datetime
