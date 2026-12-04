@@ -6,7 +6,7 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
 
 from carat_backend.domain.auth import Role, User
-from carat_backend.domain.errors import AuthenticationError, InvalidInputError
+from carat_backend.domain.errors import AuthenticationError, ConflictError, InvalidInputError, NotFoundError
 from carat_backend.storage.database import SessionFactory
 from carat_backend.storage.repositories.refresh_tokens import RefreshTokenRepository
 from carat_backend.storage.repositories.users import UserRepository
@@ -38,6 +38,10 @@ class UserService:
     def __init__(self, session_factory: SessionFactory) -> None:
         self._session_factory = session_factory
 
+    def list(self) -> list[User]:
+        with self._session_factory.begin() as session:
+            return UserRepository(session).list()
+
     def create(self, email: str, password: str, role: Role = Role.USER) -> User:
         email = normalize_email(email)
         problems: dict[str, str] = {}
@@ -54,6 +58,27 @@ class UserService:
     def get(self, user_id: uuid.UUID) -> User | None:
         with self._session_factory.begin() as session:
             return UserRepository(session).get(user_id)
+
+    def update(
+        self,
+        user_id: uuid.UUID,
+        actor_id: uuid.UUID,
+        *,
+        is_active: bool | None = None,
+        role: Role | None = None,
+    ) -> User:
+        if user_id == actor_id:
+            if is_active is False:
+                raise ConflictError("An administrator cannot deactivate their own account")
+            if role is Role.USER:
+                raise ConflictError("An administrator cannot remove their own administrator rights")
+        with self._session_factory.begin() as session:
+            updated = UserRepository(session).update(user_id, is_active=is_active, role=role)
+            if updated is None:
+                raise NotFoundError(f"User {user_id} not found")
+            if is_active is False:
+                RefreshTokenRepository(session).revoke_user(user_id, datetime.now(UTC))
+            return updated
 
     def authenticate(self, email: str, password: str) -> User:
         with self._session_factory.begin() as session:
