@@ -2,7 +2,7 @@ import { Button, Card, Select, type SelectOption } from '@/components/ui';
 import { IconBackspace, IconPlus } from '@tabler/icons-react';
 import { Controller, useFieldArray, useFormContext } from 'react-hook-form';
 import type { ProductFormValues } from '../../form/types';
-import { PhotoFileField } from './PhotoFileField';
+import { PhotoFileField } from './components/PhotoFileField';
 
 const PERSPECTIVE_OPTIONS: SelectOption[] = [
   { value: 'front', label: 'Вид спереди' },

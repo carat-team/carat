@@ -1,9 +1,10 @@
+import type { Nullable } from '@/types/common';
 import { IconUpload, IconX } from '@tabler/icons-react';
 import { useEffect, useId, useState } from 'react';
 
 type PhotoFileFieldProps = {
-  file: File | null;
-  onChange: (file: File | null) => void;
+  file: Nullable<File>;
+  onChange: (file: Nullable<File>) => void;
 };
 
 export const PhotoFileField = ({ file, onChange }: PhotoFileFieldProps) => {
@@ -21,7 +22,7 @@ export const PhotoFileField = ({ file, onChange }: PhotoFileFieldProps) => {
 
   if (file && previewUrl) {
     return (
-      <div className="flex h-12 items-center gap-3 rounded-md border border-solid border-[#dde4e9] bg-white px-2">
+      <div className="flex h-12 min-w-0 items-center gap-3 rounded-md border border-solid border-gray-200 bg-white px-2">
         <img src={previewUrl} alt={file.name} className="size-9 shrink-0 rounded-sm object-cover" />
         <span className="min-w-0 flex-1 truncate text-sm">{file.name}</span>
         <button
