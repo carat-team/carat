@@ -1,5 +1,6 @@
 import re
 import uuid
+from datetime import UTC, datetime
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
@@ -7,6 +8,7 @@ from argon2.exceptions import InvalidHashError, VerifyMismatchError
 from carat_backend.domain.auth import Role, User
 from carat_backend.domain.errors import AuthenticationError, InvalidInputError
 from carat_backend.storage.database import SessionFactory
+from carat_backend.storage.repositories.refresh_tokens import RefreshTokenRepository
 from carat_backend.storage.repositories.users import UserRepository
 
 MIN_PASSWORD_LENGTH = 8
@@ -14,6 +16,7 @@ MIN_PASSWORD_LENGTH = 8
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 # The same message for every failed login, so the answer never says which part was wrong
 LOGIN_FAILED_MESSAGE = "Incorrect email or password"
+CREDENTIALS_MESSAGE = "Invalid or missing credentials"
 
 _hasher = PasswordHasher()
 # Checked when the e-mail is unknown, so a login for a missing user takes as long as a wrong password
@@ -59,3 +62,22 @@ class UserService:
         if user is None or not password_ok or not user.is_active:
             raise AuthenticationError(LOGIN_FAILED_MESSAGE)
         return user
+
+    def change_password(self, user_id: uuid.UUID, current_password: str, new_password: str) -> None:
+        user = self.get(user_id)
+        password_ok = _password_matches(current_password, user.password_hash if user else _DUMMY_HASH)
+        if user is None or not user.is_active:
+            raise AuthenticationError(CREDENTIALS_MESSAGE)
+        problems: dict[str, str] = {}
+        if not password_ok:
+            problems["currentPassword"] = "Неверный текущий пароль"
+        if len(new_password) < MIN_PASSWORD_LENGTH:
+            problems["newPassword"] = f"Пароль должен быть не короче {MIN_PASSWORD_LENGTH} символов"
+        if problems:
+            raise InvalidInputError(problems)
+        password_hash = _hasher.hash(new_password)
+        with self._session_factory.begin() as session:
+            updated = UserRepository(session).set_password_hash(user_id, password_hash)
+            if updated is None or not updated.is_active:
+                raise AuthenticationError(CREDENTIALS_MESSAGE)
+            RefreshTokenRepository(session).revoke_user(user_id, datetime.now(UTC))

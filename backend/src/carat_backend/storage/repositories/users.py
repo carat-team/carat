@@ -34,6 +34,14 @@ class UserRepository:
         self._session.refresh(row)
         return _user(row)
 
+    def set_password_hash(self, user_id: uuid.UUID, password_hash: str) -> User | None:
+        row = self._session.get(UserRow, user_id)
+        if row is None:
+            return None
+        row.password_hash = password_hash
+        self._session.flush()
+        return _user(row)
+
 
 def _user(row: UserRow) -> User:
     return User(

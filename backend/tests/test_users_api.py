@@ -324,3 +324,72 @@ def test_create_admin_asks_twice_and_refuses_two_different_answers(
     assert create_admin([new_email()], users) == 1
 
     assert "differ" in caplog.text
+
+
+def test_a_user_can_change_their_password_and_old_refresh_tokens_are_revoked(
+    client: TestClient, users: UserService
+) -> None:
+    user = create_user(users)
+    first_login = client.post("/api/auth/login", data={"username": user.email, "password": PASSWORD}).json()
+    second_login = client.post("/api/auth/login", data={"username": user.email, "password": PASSWORD}).json()
+    headers = {"Authorization": f"Bearer {first_login['access_token']}"}
+    drop_api_key(client)
+    new_password = "new horse battery staple"
+
+    response = client.post(
+        "/api/users/me/password",
+        json={"currentPassword": PASSWORD, "newPassword": new_password},
+        headers=headers,
+    )
+
+    assert response.status_code == 204
+    assert client.post("/api/auth/login", data={"username": user.email, "password": PASSWORD}).status_code == 401
+    assert client.post("/api/auth/login", data={"username": user.email, "password": new_password}).status_code == 200
+    for session in (first_login, second_login):
+        revoked = client.post("/api/auth/refresh", json={"refresh_token": session["refresh_token"]})
+        assert revoked.status_code == 401
+
+
+def test_password_change_needs_a_person_and_checks_both_fields(client: TestClient, users: UserService) -> None:
+    assert (
+        client.post("/api/users/me/password", json={"currentPassword": PASSWORD, "newPassword": PASSWORD}).status_code
+        == 403
+    )
+
+    user = create_user(users)
+    headers = log_in(client, user.email)
+    drop_api_key(client)
+    cases: list[tuple[dict[str, object], dict[str, str]]] = [
+        (
+            {"currentPassword": "wrong password", "newPassword": "new horse battery"},
+            {"currentPassword": "Неверный текущий пароль"},
+        ),
+        (
+            {"currentPassword": PASSWORD, "newPassword": "short"},
+            {"newPassword": "Пароль должен быть не короче 8 символов"},
+        ),
+        (
+            {"currentPassword": "wrong password", "newPassword": "short"},
+            {
+                "currentPassword": "Неверный текущий пароль",
+                "newPassword": "Пароль должен быть не короче 8 символов",
+            },
+        ),
+        (
+            {"currentPassword": PASSWORD, "newPassword": "x" * 129},
+            {"newPassword": "Слишком длинное значение"},
+        ),
+        (
+            {"currentPassword": PASSWORD, "newPassword": PASSWORD, "confirm": PASSWORD},
+            {"confirm": "Неизвестное поле"},
+        ),
+        ({}, {"currentPassword": "Обязательное поле", "newPassword": "Обязательное поле"}),
+    ]
+
+    for body, fields in cases:
+        response = client.post("/api/users/me/password", json=body, headers=headers)
+
+        assert response.status_code == 422, body
+        assert response.json() == {"error": "VALIDATION_ERROR", "fields": fields}
+
+    assert client.post("/api/auth/login", data={"username": user.email, "password": PASSWORD}).status_code == 200

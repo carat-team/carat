@@ -63,5 +63,12 @@ class RefreshTokenRepository:
             .values(revoked_at=now)
         )
 
+    def revoke_user(self, user_id: uuid.UUID, now: datetime) -> None:
+        self._session.execute(
+            update(RefreshTokenRow)
+            .where(RefreshTokenRow.user_id == user_id, RefreshTokenRow.revoked_at.is_(None))
+            .values(revoked_at=now)
+        )
+
     def purge_expired(self, before: datetime) -> None:
         self._session.execute(delete(RefreshTokenRow).where(RefreshTokenRow.expires_at < before))

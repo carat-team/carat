@@ -29,7 +29,9 @@ PROTECTED_ROUTES = [
     ("GET", f"/api/products/{PRODUCT_ID}/photos/{PHOTO_ID}/content"),
     ("DELETE", f"/api/products/{PRODUCT_ID}/photos/{PHOTO_ID}"),
     ("POST", f"/api/products/{PRODUCT_ID}/check"),
+    ("GET", f"/api/products/{PRODUCT_ID}/check/history"),
     ("GET", "/api/users/me"),
+    ("POST", "/api/users/me/password"),
     ("POST", "/api/users"),
 ]
 

@@ -16,6 +16,11 @@ class UserCreate(ApiModel):
     role: Literal["admin", "user"] = "user"
 
 
+class PasswordChange(ApiModel):
+    current_password: str = Field(max_length=128)
+    new_password: str = Field(max_length=128)
+
+
 class UserOut(ApiModel):
     id: uuid.UUID
     email: str
