@@ -8,10 +8,13 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from carat_backend.bootstrap import Services
-from carat_backend.domain.errors import AuthenticationError
+from carat_backend.domain.errors import AuthenticationError, RateLimitExceededError
 from carat_backend.rest.app import create_app
 from carat_backend.rest.security import require_access
+from carat_backend.services.auth import LoginRateLimiter
+from carat_backend.services.users import UserService
 from carat_backend.settings import JwtSettings, Settings
+from carat_backend.storage.database import create_session_factory
 
 PRODUCT_ID = uuid.uuid4()
 PHOTO_ID = uuid.uuid4()
@@ -26,8 +29,12 @@ PROTECTED_ROUTES = [
     ("GET", f"/api/products/{PRODUCT_ID}/photos/{PHOTO_ID}/content"),
     ("DELETE", f"/api/products/{PRODUCT_ID}/photos/{PHOTO_ID}"),
     ("POST", f"/api/products/{PRODUCT_ID}/check"),
+    ("GET", f"/api/products/{PRODUCT_ID}/check/history"),
     ("GET", "/api/users/me"),
+    ("POST", "/api/users/me/password"),
+    ("GET", "/api/users"),
     ("POST", "/api/users"),
+    ("PATCH", f"/api/users/{PRODUCT_ID}"),
 ]
 
 
@@ -109,3 +116,48 @@ def test_the_secrets_come_from_the_environment_and_are_not_printed(monkeypatch: 
     assert settings.jwt.secret.get_secret_value() == "another-secret-value"
     assert "super-secret-value" not in repr(settings)
     assert "another-secret-value" not in repr(settings)
+
+
+def test_repeated_failed_logins_return_429_with_retry_after_while_other_users_can_still_log_in(
+    client: TestClient, database_url: str
+) -> None:
+    users = UserService(create_session_factory(database_url))
+    password = "correct horse battery"
+    alice = users.create(f"{uuid.uuid4().hex[:12]}@example.com", password)
+    bob = users.create(f"{uuid.uuid4().hex[:12]}@example.com", password)
+
+    for attempt in range(5):
+        email = alice.email.upper() if attempt % 2 else alice.email
+        failed = client.post("/api/auth/login", data={"username": email, "password": "wrong password"})
+        assert failed.status_code == 401
+
+    blocked = client.post("/api/auth/login", data={"username": alice.email, "password": password})
+
+    assert blocked.status_code == 429
+    assert blocked.json() == {"detail": "Too many login attempts, try again later"}
+    assert int(blocked.headers["Retry-After"]) >= 1
+    assert client.post("/api/auth/login", data={"username": bob.email, "password": password}).status_code == 200
+
+
+def test_login_limiter_isolates_ips_caps_password_spraying_and_expires() -> None:
+    now = 100.0
+    limiter = LoginRateLimiter(max_attempts=2, max_ip_attempts=3, window_seconds=60, clock=lambda: now)
+
+    limiter.record_failure("admin@example.com", "203.0.113.10")
+    limiter.record_failure("ADMIN@example.com", "203.0.113.10")
+
+    with pytest.raises(RateLimitExceededError) as blocked:
+        limiter.check("admin@example.com", "203.0.113.10")
+    assert blocked.value.retry_after == 60
+    # Another IP trying the same account is not locked out by the attacker
+    limiter.check("admin@example.com", "198.51.100.5")
+
+    # One more failure on a different account trips the per-IP spray cap (3 total from 203.0.113.10)
+    limiter.record_failure("other@example.com", "203.0.113.10")
+    with pytest.raises(RateLimitExceededError):
+        limiter.check("brand-new@example.com", "203.0.113.10")
+
+    # Once the window passes, attempts are allowed again
+    now += 61.0
+    limiter.check("admin@example.com", "203.0.113.10")
+    limiter.check("brand-new@example.com", "203.0.113.10")

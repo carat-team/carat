@@ -60,7 +60,11 @@ Settings come from two places:
 | `[photos] max_size_mb` | TOML | `10` | Larger uploads are rejected with 422 |
 | `[checks] concurrency` | TOML | `2` | How many cards can run their checks at the same time |
 | `[tokens] access_token_minutes` | TOML | `15` | How long an access token stays valid |
-| `[tokens] refresh_token_days` | TOML | `7` | How long a refresh token stays valid; each refresh issues a new one with a fresh term |
+| `[tokens] refresh_token_days` | TOML | `7` | How long a refresh token stays valid; each refresh issues a new one up to `session_max_days` |
+| `[tokens] session_max_days` | TOML | `30` | Hard cap on how long one login session can keep refreshing before asking for the password again |
+| `[login] max_attempts` | TOML | `5` | Failed logins allowed per `(IP, email)` pair within `window_seconds` before returning 429 |
+| `[login] max_ip_attempts` | TOML | `20` | Failed logins allowed across all accounts from one IP within `window_seconds` |
+| `[login] window_seconds` | TOML | `300` | Sliding window in seconds for counting failed logins |
 | `WEIGHTS_DIR` | env | `../weights` | The repository's `weights/` directory; relative paths resolve against the directory of the TOML file. The image sets `/app/weights` |
 | `SETTINGS_FILE` | env | `settings.toml` | Path to the TOML file |
 

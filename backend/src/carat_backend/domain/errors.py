@@ -20,3 +20,11 @@ class PermissionDeniedError(Exception):
 
 class ConflictError(Exception):
     """The request clashes with data that already exists, for example a taken e-mail."""
+
+
+class RateLimitExceededError(Exception):
+    """Too many attempts in a short time; retry_after is the wait in whole seconds."""
+
+    def __init__(self, message: str, retry_after: int) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after

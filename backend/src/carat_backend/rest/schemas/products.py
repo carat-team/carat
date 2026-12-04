@@ -44,8 +44,15 @@ class ProductUpdate(ApiModel):
     attributes: ProductAttributes
 
 
+class ProductOwnerUpdate(ApiModel):
+    """Assign a card to a user, or pass null to leave it without an owner."""
+
+    owner_id: uuid.UUID | None
+
+
 class ProductOut(ApiModel):
     id: uuid.UUID
+    owner_id: uuid.UUID | None
     status: ProductStatus
     created_at: datetime
     updated_at: datetime
@@ -56,6 +63,7 @@ class ProductOut(ApiModel):
     def from_domain(cls, product: Product) -> "ProductOut":
         return cls(
             id=product.id,
+            owner_id=product.owner_id,
             status=product.status,
             created_at=product.created_at,
             updated_at=product.updated_at,
