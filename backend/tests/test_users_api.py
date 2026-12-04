@@ -393,3 +393,86 @@ def test_password_change_needs_a_person_and_checks_both_fields(client: TestClien
         assert response.json() == {"error": "VALIDATION_ERROR", "fields": fields}
 
     assert client.post("/api/auth/login", data={"username": user.email, "password": PASSWORD}).status_code == 200
+
+
+def test_only_an_admin_lists_users_newest_first_without_password_data(client: TestClient, users: UserService) -> None:
+    admin = create_user(users, Role.ADMIN)
+    ordinary = create_user(users)
+    admin_headers = log_in(client, admin.email)
+    user_headers = log_in(client, ordinary.email)
+
+    assert client.get("/api/users").status_code == 403
+    assert client.get("/api/users", headers=user_headers).status_code == 403
+    drop_api_key(client)
+
+    response = client.get("/api/users", headers=admin_headers)
+
+    assert response.status_code == 200
+    rows = response.json()
+    ids = [row["id"] for row in rows]
+    assert ids.index(str(ordinary.id)) < ids.index(str(admin.id))
+    assert set(rows[0]) == {"id", "email", "role", "isActive", "createdAt"}
+    assert "password" not in response.text.lower()
+
+
+def test_an_admin_deactivates_and_reactivates_a_user_without_reviving_old_sessions(
+    client: TestClient, users: UserService
+) -> None:
+    admin = create_user(users, Role.ADMIN)
+    target = create_user(users)
+    session = client.post("/api/auth/login", data={"username": target.email, "password": PASSWORD}).json()
+    target_headers = {"Authorization": f"Bearer {session['access_token']}"}
+    admin_headers = log_in(client, admin.email)
+    drop_api_key(client)
+
+    deactivated = client.patch(f"/api/users/{target.id}", json={"isActive": False}, headers=admin_headers)
+
+    assert deactivated.status_code == 200
+    assert deactivated.json()["isActive"] is False
+    assert client.get("/api/products", headers=target_headers).status_code == 401
+    assert client.post("/api/auth/refresh", json={"refresh_token": session["refresh_token"]}).status_code == 401
+    assert client.post("/api/auth/login", data={"username": target.email, "password": PASSWORD}).status_code == 401
+
+    reactivated = client.patch(f"/api/users/{target.id}", json={"isActive": True}, headers=admin_headers)
+
+    assert reactivated.status_code == 200
+    assert reactivated.json()["isActive"] is True
+    # Old refresh tokens stay dead even after the account is turned back on
+    assert client.post("/api/auth/refresh", json={"refresh_token": session["refresh_token"]}).status_code == 401
+    assert client.post("/api/auth/login", data={"username": target.email, "password": PASSWORD}).status_code == 200
+
+
+def test_user_update_handles_roles_forbids_self_lockout_and_validates_body(
+    client: TestClient, users: UserService
+) -> None:
+    admin = create_user(users, Role.ADMIN)
+    ordinary = create_user(users)
+    admin_headers = log_in(client, admin.email)
+    user_headers = log_in(client, ordinary.email)
+
+    assert client.patch(f"/api/users/{admin.id}", json={"isActive": False}).status_code == 403
+    assert client.patch(f"/api/users/{admin.id}", json={"isActive": False}, headers=user_headers).status_code == 403
+    drop_api_key(client)
+
+    assert (
+        client.patch(f"/api/users/{uuid.uuid4()}", json={"isActive": False}, headers=admin_headers).status_code == 404
+    )
+    assert client.patch(f"/api/users/{admin.id}", json={"isActive": False}, headers=admin_headers).status_code == 409
+    assert client.patch(f"/api/users/{admin.id}", json={"role": "user"}, headers=admin_headers).status_code == 409
+
+    promoted = client.patch(f"/api/users/{ordinary.id}", json={"role": "admin"}, headers=admin_headers)
+    assert promoted.status_code == 200
+    assert promoted.json()["role"] == "admin"
+    assert client.get("/api/users", headers=user_headers).status_code == 200
+
+    bad_cases: list[tuple[dict[str, object], dict[str, str]]] = [
+        ({"isActive": None}, {"isActive": "Неверный тип значения"}),
+        ({"isActive": "nope"}, {"isActive": "Неверный тип значения"}),
+        ({"role": None}, {"role": "Недопустимое значение"}),
+        ({"role": "owner"}, {"role": "Недопустимое значение"}),
+        ({"email": "x@example.com"}, {"email": "Неизвестное поле"}),
+    ]
+    for body, fields in bad_cases:
+        bad = client.patch(f"/api/users/{ordinary.id}", json=body, headers=admin_headers)
+        assert bad.status_code == 422, body
+        assert bad.json() == {"error": "VALIDATION_ERROR", "fields": fields}

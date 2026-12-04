@@ -32,7 +32,9 @@ PROTECTED_ROUTES = [
     ("GET", f"/api/products/{PRODUCT_ID}/check/history"),
     ("GET", "/api/users/me"),
     ("POST", "/api/users/me/password"),
+    ("GET", "/api/users"),
     ("POST", "/api/users"),
+    ("PATCH", f"/api/users/{PRODUCT_ID}"),
 ]
 
 
