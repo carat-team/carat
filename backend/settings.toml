@@ -14,3 +14,9 @@ timeout_seconds = 3
 access_token_minutes = 15
 refresh_token_days = 7
 session_max_days = 30
+
+[login]
+# Failed login limits within window_seconds: per (IP, email) pair and across all emails from one IP
+max_attempts = 5
+max_ip_attempts = 20
+window_seconds = 300
