@@ -25,11 +25,12 @@ def test_relative_weights_dir_resolves_against_the_file(monkeypatch: pytest.Monk
 
 
 def test_absolute_weights_dir_is_kept(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setenv("WEIGHTS_DIR", "/app/weights")
+    weights_dir = tmp_path / "weights"
+    monkeypatch.setenv("WEIGHTS_DIR", str(weights_dir))
     settings_file = tmp_path / "settings.toml"
     settings_file.write_text("")
 
-    assert load_settings(settings_file).weights.dir == Path("/app/weights")
+    assert load_settings(settings_file).weights.dir == weights_dir
 
 
 def test_database_and_object_storage_come_from_the_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
