@@ -44,6 +44,12 @@ class ProductUpdate(ApiModel):
     attributes: ProductAttributes
 
 
+class ProductOwnerUpdate(ApiModel):
+    """Assign a card to a user, or pass null to leave it without an owner."""
+
+    owner_id: uuid.UUID | None
+
+
 class ProductOut(ApiModel):
     id: uuid.UUID
     owner_id: uuid.UUID | None

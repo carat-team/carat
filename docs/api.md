@@ -127,15 +127,17 @@ curl -X POST http://localhost:8080/api/auth/login -d "username=admin@example.com
 | POST | `/api/products` | `{ "attributes": {...} }` или пустое тело | 201, карточка |
 | GET | `/api/products/{id}` | - | карточка |
 | PATCH | `/api/products/{id}` | `{ "attributes": {...} }` | карточка |
+| PUT | `/api/products/{id}/owner` | `{ "ownerId": "<uuid>" \| null }` | карточка (только администратор) |
 | POST | `/api/products/{id}/photos` | `multipart/form-data`: `file`, `perspective`, `packageId` | 201, фото |
 | GET | `/api/products/{id}/photos/{photoId}/content` | - | файл изображения |
 | DELETE | `/api/products/{id}/photos/{photoId}` | - | 204 |
 | POST | `/api/products/{id}/check` | - | результаты проверок |
 
 PATCH меняет только переданные поля. `null` удаляет поле из карточки.
-Обычный пользователь (`user`) видит, редактирует, дополняет фото и проверяет только карточки, созданные им самим;
+Обычный пользователь (`user`) видит, редактирует, дополняет фото и проверяет только карточки, принадлежащие ему;
 обращение к чужой карточке или карточке без владельца даёт 404. Администратор и сервисный ключ `X-API-Key` видят и
-редактируют все карточки, не меняя их `ownerId` (у карточек, созданных по ключу, `ownerId` равен `null`).
+редактируют все карточки, не меняя их `ownerId` (у карточек, созданных по ключу, `ownerId` равен `null`). Назначить,
+сменить или снять (`null`) владельца карточки может администратор через `PUT /api/products/{id}/owner`.
 
 ### Карточка
 
