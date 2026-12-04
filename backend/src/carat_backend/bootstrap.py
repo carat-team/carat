@@ -9,7 +9,7 @@ from datetime import timedelta
 
 from carat_algorithms.core import get_checks
 
-from carat_backend.services.auth import AuthService
+from carat_backend.services.auth import AuthService, LoginRateLimiter
 from carat_backend.services.checks import CheckRunner, CheckService
 from carat_backend.services.health import HealthService
 from carat_backend.services.photos import PhotoService
@@ -58,5 +58,10 @@ def build_services(settings: Settings) -> Services:
             timedelta(minutes=settings.tokens.access_token_minutes),
             timedelta(days=settings.tokens.refresh_token_days),
             timedelta(days=settings.tokens.session_max_days),
+            LoginRateLimiter(
+                settings.login.max_attempts,
+                settings.login.max_ip_attempts,
+                settings.login.window_seconds,
+            ),
         ),
     )

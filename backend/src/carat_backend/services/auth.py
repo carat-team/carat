@@ -1,6 +1,10 @@
 import hashlib
+import math
 import secrets
+import threading
+import time
 import uuid
+from collections import OrderedDict, deque
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
@@ -9,14 +13,16 @@ import jwt
 from pydantic import SecretStr
 
 from carat_backend.domain.auth import TokenPair, User
-from carat_backend.domain.errors import AuthenticationError
-from carat_backend.services.users import UserService
+from carat_backend.domain.errors import AuthenticationError, RateLimitExceededError
+from carat_backend.services.users import UserService, normalize_email
 from carat_backend.storage.database import SessionFactory
 from carat_backend.storage.repositories.refresh_tokens import RefreshTokenRepository
 from carat_backend.storage.repositories.users import UserRepository
 
 ALGORITHM = "HS256"
 CREDENTIALS_MESSAGE = "Invalid or missing credentials"
+TOO_MANY_ATTEMPTS_MESSAGE = "Too many login attempts, try again later"
+MAX_TRACKED_BUCKETS = 10_000
 
 # PyJWT types its `key` with classes from the optional `cryptography` package. Without that package pyright (strict)
 # cannot resolve them and reports every call as partially unknown. We only sign with HS256 and a str key, so the two
@@ -25,6 +31,90 @@ _jwt_encode = cast(Callable[..., str], jwt.encode)  # pyright: ignore[reportUnkn
 _jwt_decode = cast(Callable[..., dict[str, Any]], jwt.decode)  # pyright: ignore[reportUnknownMemberType]
 # Rows of tokens that ran out this long ago are deleted on the next login, so the table does not grow for ever
 PURGE_AFTER = timedelta(days=1)
+
+
+class LoginRateLimiter:
+    """In-process sliding-window cap on failed logins (the server runs a single worker).
+
+    Tracks both the (client_ip, email) pair (stops guessing one person's password without letting an attacker on
+    another IP lock the real owner out) and client_ip alone at a higher ceiling (stops spraying passwords across
+    many accounts from one address). Keys are hashed so failed e-mails never sit in memory in plain text.
+    """
+
+    def __init__(
+        self,
+        max_attempts: int = 5,
+        max_ip_attempts: int = 20,
+        window_seconds: int = 300,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self._max_attempts = max_attempts
+        self._max_ip_attempts = max_ip_attempts
+        self._window = float(window_seconds)
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._buckets: OrderedDict[str, deque[float]] = OrderedDict()
+
+    def check(self, email: str, client_ip: str | None) -> None:
+        now = self._clock()
+        cutoff = now - self._window
+        account_key = _account_bucket(email, client_ip)
+        ip_key = _ip_bucket(client_ip)
+        with self._lock:
+            wait = self._retry_after(account_key, self._max_attempts, now, cutoff)
+            if ip_key is not None:
+                wait = max(wait, self._retry_after(ip_key, self._max_ip_attempts, now, cutoff))
+        if wait > 0:
+            raise RateLimitExceededError(TOO_MANY_ATTEMPTS_MESSAGE, wait)
+
+    def record_failure(self, email: str, client_ip: str | None) -> None:
+        now = self._clock()
+        cutoff = now - self._window
+        account_key = _account_bucket(email, client_ip)
+        ip_key = _ip_bucket(client_ip)
+        with self._lock:
+            self._push(account_key, now, cutoff)
+            if ip_key is not None:
+                self._push(ip_key, now, cutoff)
+
+    def clear_account(self, email: str, client_ip: str | None) -> None:
+        account_key = _account_bucket(email, client_ip)
+        with self._lock:
+            self._buckets.pop(account_key, None)
+
+    def _retry_after(self, key: str, limit: int, now: float, cutoff: float) -> int:
+        attempts = self._buckets.get(key)
+        if attempts is None:
+            return 0
+        while attempts and attempts[0] <= cutoff:
+            attempts.popleft()
+        if not attempts:
+            del self._buckets[key]
+            return 0
+        if len(attempts) < limit:
+            return 0
+        blocking = attempts[len(attempts) - limit]
+        return max(1, math.ceil(blocking + self._window - now))
+
+    def _push(self, key: str, now: float, cutoff: float) -> None:
+        attempts = self._buckets.get(key)
+        if attempts is None:
+            if len(self._buckets) >= MAX_TRACKED_BUCKETS:
+                self._evict(cutoff)
+            attempts = deque[float]()
+            self._buckets[key] = attempts
+        else:
+            while attempts and attempts[0] <= cutoff:
+                attempts.popleft()
+            self._buckets.move_to_end(key)
+        attempts.append(now)
+
+    def _evict(self, cutoff: float) -> None:
+        expired = [key for key, queue in self._buckets.items() if not queue or queue[-1] <= cutoff]
+        for key in expired:
+            del self._buckets[key]
+        while len(self._buckets) >= MAX_TRACKED_BUCKETS:
+            self._buckets.popitem(last=False)
 
 
 class AuthService:
@@ -45,6 +135,7 @@ class AuthService:
         access_lifetime: timedelta,
         refresh_lifetime: timedelta,
         session_lifetime: timedelta = timedelta(days=30),
+        limiter: LoginRateLimiter | None = None,
     ) -> None:
         self._users = users
         self._session_factory = session_factory
@@ -52,9 +143,16 @@ class AuthService:
         self._access_lifetime = access_lifetime
         self._refresh_lifetime = refresh_lifetime
         self._session_lifetime = session_lifetime
+        self._limiter = limiter or LoginRateLimiter()
 
-    def login(self, email: str, password: str) -> TokenPair:
-        user = self._users.authenticate(email, password)
+    def login(self, email: str, password: str, client_ip: str | None = None) -> TokenPair:
+        self._limiter.check(email, client_ip)
+        try:
+            user = self._users.authenticate(email, password)
+        except AuthenticationError:
+            self._limiter.record_failure(email, client_ip)
+            raise
+        self._limiter.clear_account(email, client_ip)
         now = datetime.now(UTC)
         with self._session_factory.begin() as session:
             tokens = RefreshTokenRepository(session)
@@ -128,3 +226,13 @@ class AuthService:
 
 def _hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
+
+
+def _account_bucket(email: str, client_ip: str | None) -> str:
+    return "acct:" + _hash(f"{client_ip or ''}\0{normalize_email(email)}")
+
+
+def _ip_bucket(client_ip: str | None) -> str | None:
+    if not client_ip:
+        return None
+    return "ip:" + _hash(client_ip)
