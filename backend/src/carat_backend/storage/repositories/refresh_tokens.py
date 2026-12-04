@@ -14,9 +14,22 @@ class RefreshTokenRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
 
-    def add(self, user_id: uuid.UUID, family_id: uuid.UUID, token_hash: str, expires_at: datetime) -> None:
+    def add(
+        self,
+        user_id: uuid.UUID,
+        family_id: uuid.UUID,
+        token_hash: str,
+        session_started_at: datetime,
+        expires_at: datetime,
+    ) -> None:
         self._session.add(
-            RefreshTokenRow(user_id=user_id, family_id=family_id, token_hash=token_hash, expires_at=expires_at)
+            RefreshTokenRow(
+                user_id=user_id,
+                family_id=family_id,
+                token_hash=token_hash,
+                session_started_at=session_started_at,
+                expires_at=expires_at,
+            )
         )
         self._session.flush()
 
@@ -34,6 +47,7 @@ class RefreshTokenRepository:
             id=row.id,
             user_id=row.user_id,
             family_id=row.family_id,
+            session_started_at=row.session_started_at,
             expires_at=row.expires_at,
             rotated_at=row.rotated_at,
             revoked_at=row.revoked_at,

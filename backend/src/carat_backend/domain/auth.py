@@ -40,6 +40,7 @@ class RefreshToken:
     user_id: uuid.UUID
     # Every token handed out by one login belongs to one family; reuse of a spent token ends the whole family
     family_id: uuid.UUID
+    session_started_at: datetime
     expires_at: datetime
     rotated_at: datetime | None
     revoked_at: datetime | None

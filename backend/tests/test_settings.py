@@ -54,20 +54,26 @@ def test_database_and_object_storage_come_from_the_environment(monkeypatch: pyte
 
 def test_token_lifetimes_come_from_the_settings_file(tmp_path: Path) -> None:
     settings_file = tmp_path / "settings.toml"
-    settings_file.write_text("[tokens]\naccess_token_minutes = 5\nrefresh_token_days = 2\n")
+    settings_file.write_text("[tokens]\naccess_token_minutes = 5\nrefresh_token_days = 2\nsession_max_days = 14\n")
 
     settings = load_settings(settings_file)
 
     assert settings.tokens.access_token_minutes == 5
     assert settings.tokens.refresh_token_days == 2
+    assert settings.tokens.session_max_days == 14
 
 
 def test_token_lifetimes_are_not_read_from_the_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv("JWT_ACCESS_TOKEN_MINUTES", "99")
     monkeypatch.setenv("JWT_REFRESH_TOKEN_DAYS", "99")
+    monkeypatch.setenv("JWT_SESSION_MAX_DAYS", "99")
     settings_file = tmp_path / "settings.toml"
     settings_file.write_text("")
 
     settings = load_settings(settings_file)
 
-    assert (settings.tokens.access_token_minutes, settings.tokens.refresh_token_days) == (15, 7)
+    assert (
+        settings.tokens.access_token_minutes,
+        settings.tokens.refresh_token_days,
+        settings.tokens.session_max_days,
+    ) == (15, 7, 30)
