@@ -8,3 +8,8 @@ concurrency = 2
 
 [health]
 timeout_seconds = 3
+
+[tokens]
+# The access token is short; the refresh token keeps people logged in
+access_token_minutes = 15
+refresh_token_days = 7

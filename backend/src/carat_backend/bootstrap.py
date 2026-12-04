@@ -5,13 +5,16 @@ so the adapters stay thin and share one behaviour.
 """
 
 from dataclasses import dataclass
+from datetime import timedelta
 
 from carat_algorithms.core import get_checks
 
+from carat_backend.services.auth import AuthService
 from carat_backend.services.checks import CheckRunner, CheckService
 from carat_backend.services.health import HealthService
 from carat_backend.services.photos import PhotoService
 from carat_backend.services.products import ProductService
+from carat_backend.services.users import UserService
 from carat_backend.settings import Settings
 from carat_backend.storage.database import create_session_factory
 from carat_backend.storage.health import create_database_probe, create_object_store_probe
@@ -24,12 +27,15 @@ class Services:
     photos: PhotoService
     checks: CheckService
     health: HealthService
+    users: UserService
+    auth: AuthService
 
 
 def build_services(settings: Settings) -> Services:
     session_factory = create_session_factory(settings.database.url)
     store = create_photo_object_store(settings.object_storage)
     products = ProductService(session_factory)
+    users = UserService(session_factory)
     probe_timeout = settings.health.timeout_seconds
     return Services(
         products=products,
@@ -43,5 +49,13 @@ def build_services(settings: Settings) -> Services:
                 "object_storage": create_object_store_probe(settings.object_storage, probe_timeout),
             },
             probe_timeout,
+        ),
+        users=users,
+        auth=AuthService(
+            users,
+            session_factory,
+            settings.jwt.secret,
+            timedelta(minutes=settings.tokens.access_token_minutes),
+            timedelta(days=settings.tokens.refresh_token_days),
         ),
     )
