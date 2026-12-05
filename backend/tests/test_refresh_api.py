@@ -107,6 +107,48 @@ def test_an_expired_refresh_token_is_rejected(client: TestClient, users: UserSer
     assert refresh(client, body["refresh_token"]).status_code == 401
 
 
+def test_a_session_cannot_be_refreshed_past_its_maximum_lifetime(
+    client: TestClient, users: UserService, database_url: str
+) -> None:
+    user = new_user(users)
+    body = log_in(client, user)
+    run_sql(
+        database_url,
+        "UPDATE refresh_tokens SET session_started_at = now() - interval '30 days 1 minute' WHERE user_id = :id",
+        id=user.id,
+    )
+
+    response = refresh(client, body["refresh_token"])
+
+    assert response.status_code == 401
+    assert response.json() == CREDENTIALS_ERROR
+
+
+def test_refresh_clamps_the_new_token_to_the_remaining_session_lifetime(
+    client: TestClient, users: UserService, database_url: str
+) -> None:
+    user = new_user(users)
+    first = log_in(client, user)
+    run_sql(
+        database_url,
+        "UPDATE refresh_tokens SET session_started_at = now() - interval '28 days' WHERE user_id = :id",
+        id=user.id,
+    )
+
+    response = refresh(client, first["refresh_token"])
+
+    assert response.status_code == 200
+    second = response.json()
+    # Two days remain of the 30-day session cap, less than the usual 7-day refresh window
+    assert 24 * 3600 < second["refresh_expires_in"] <= 2 * 24 * 3600
+    run_sql(
+        database_url,
+        "UPDATE refresh_tokens SET session_started_at = session_started_at - interval '3 days' WHERE user_id = :id",
+        id=user.id,
+    )
+    assert refresh(client, second["refresh_token"]).status_code == 401
+
+
 def test_a_deactivated_user_cannot_refresh(client: TestClient, users: UserService, database_url: str) -> None:
     user = new_user(users)
     body = log_in(client, user)

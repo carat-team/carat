@@ -3,6 +3,7 @@ import uuid
 
 from PIL import Image
 
+from carat_backend.domain.auth import User, visible_owner_id
 from carat_backend.domain.errors import InvalidInputError, NotFoundError
 from carat_backend.domain.models import Photo
 from carat_backend.storage.database import SessionFactory
@@ -26,6 +27,7 @@ class PhotoService:
         content_type: str | None,
         perspective: str,
         package_id: str | None,
+        actor: User | None = None,
     ) -> Photo:
         known_format = FORMATS.get(content_type or "")
         if content_type is None or known_format is None:
@@ -49,14 +51,15 @@ class PhotoService:
             # The client's file name is never used
             object_key=f"products/{product_id}/{photo_id}.{extension}",
         )
+        owner_id = visible_owner_id(actor)
         with self._session_factory.begin() as session:
-            if ProductRepository(session).get(product_id) is None:
+            if ProductRepository(session).get(product_id, owner_id) is None:
                 raise NotFoundError(f"Product {product_id} not found")
 
         self._store.put(photo.object_key, content, content_type)
         try:
             with self._session_factory.begin() as session:
-                saved = ProductRepository(session).add_photo(photo)
+                saved = ProductRepository(session).add_photo(photo, owner_id)
         except Exception:
             # The row was not committed, so the object must not stay behind
             self._store.delete(photo.object_key)
@@ -67,16 +70,16 @@ class PhotoService:
             raise NotFoundError(f"Product {product_id} not found")
         return saved
 
-    def get_content(self, product_id: uuid.UUID, photo_id: uuid.UUID) -> tuple[Photo, bytes]:
+    def get_content(self, product_id: uuid.UUID, photo_id: uuid.UUID, actor: User | None = None) -> tuple[Photo, bytes]:
         with self._session_factory.begin() as session:
-            photo = ProductRepository(session).get_photo(product_id, photo_id)
+            photo = ProductRepository(session).get_photo(product_id, photo_id, visible_owner_id(actor))
         if photo is None:
             raise NotFoundError(f"Photo {photo_id} not found")
         return photo, self._store.get(photo.object_key)
 
-    def delete(self, product_id: uuid.UUID, photo_id: uuid.UUID) -> None:
+    def delete(self, product_id: uuid.UUID, photo_id: uuid.UUID, actor: User | None = None) -> None:
         with self._session_factory.begin() as session:
-            photo = ProductRepository(session).delete_photo(product_id, photo_id)
+            photo = ProductRepository(session).delete_photo(product_id, photo_id, visible_owner_id(actor))
         if photo is None:
             raise NotFoundError(f"Photo {photo_id} not found")
         # After the commit: a failed delete leaves an orphan object, never a row without its image

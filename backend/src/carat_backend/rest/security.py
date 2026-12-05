@@ -57,5 +57,6 @@ def require_admin(user: Annotated[User, Depends(require_user)]) -> User:
     return user
 
 
+AccessPrincipal = Annotated[Principal, Depends(require_access)]
 CurrentUser = Annotated[User, Depends(require_user)]
 AdminUser = Annotated[User, Depends(require_admin)]

@@ -94,6 +94,14 @@ class TokenSettings(BaseModel):
     # The access token is short, so a stolen one stops working soon; the refresh token keeps people logged in
     access_token_minutes: int = Field(default=15, ge=1)
     refresh_token_days: int = Field(default=7, ge=1)
+    session_max_days: int = Field(default=30, ge=1)
+
+
+class LoginSettings(BaseModel):
+    # Caps failed password guesses within window_seconds before Argon2 runs
+    max_attempts: int = Field(default=5, ge=1)
+    max_ip_attempts: int = Field(default=20, ge=1)
+    window_seconds: int = Field(default=300, ge=1)
 
 
 class Settings(BaseModel):
@@ -106,6 +114,7 @@ class Settings(BaseModel):
     checks: CheckSettings = CheckSettings()
     health: HealthSettings = HealthSettings()
     tokens: TokenSettings = TokenSettings()
+    login: LoginSettings = LoginSettings()
 
 
 def load_settings(path: Path) -> Settings:

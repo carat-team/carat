@@ -40,6 +40,14 @@ class RefreshToken:
     user_id: uuid.UUID
     # Every token handed out by one login belongs to one family; reuse of a spent token ends the whole family
     family_id: uuid.UUID
+    session_started_at: datetime
     expires_at: datetime
     rotated_at: datetime | None
     revoked_at: datetime | None
+
+
+def visible_owner_id(actor: User | None) -> uuid.UUID | None:
+    """An ordinary user may only see and touch their own cards; admins and service keys see all."""
+    if actor is None or actor.role is Role.ADMIN:
+        return None
+    return actor.id
