@@ -1,0 +1,263 @@
+{
+  "analysis_date_utc": "2026-12-05",
+  "research_version": "brand-value-research-v2",
+  "confirmed_labels": 600,
+  "evaluable_confirmed_labels": 536,
+  "ambiguous_excluded": [
+    {
+      "sample_type": "challenge",
+      "split": "test",
+      "ambiguous_excluded": 2
+    },
+    {
+      "sample_type": "challenge",
+      "split": "validation",
+      "ambiguous_excluded": 23
+    },
+    {
+      "sample_type": "random",
+      "split": "test",
+      "ambiguous_excluded": 10
+    },
+    {
+      "sample_type": "random",
+      "split": "validation",
+      "ambiguous_excluded": 29
+    }
+  ],
+  "selected_threshold": 0.19,
+  "label_provenance": {
+    "proposal": "AI-proposed preliminary labels",
+    "review_status": "all 600 rows reviewed and approved by the author",
+    "reviewer": "Никита",
+    "reviewed_at": "2026-11-23",
+    "not_independent_expert_gold": true
+  },
+  "test_metrics": [
+    {
+      "sample_type": "random",
+      "method": "exact",
+      "unit": "unique",
+      "n": 108,
+      "TP": 0,
+      "FP": 0,
+      "FN": 0,
+      "TN": 108,
+      "precision": null,
+      "recall": null,
+      "f1": null,
+      "95% bootstrap CI": {},
+      "precision_wilson_95_low": null,
+      "precision_wilson_95_high": null,
+      "recall_wilson_95_low": null,
+      "recall_wilson_95_high": null
+    },
+    {
+      "sample_type": "random",
+      "method": "exact",
+      "unit": "cards",
+      "n": 2590,
+      "TP": 0,
+      "FP": 0,
+      "FN": 0,
+      "TN": 2590,
+      "precision": null,
+      "recall": null,
+      "f1": null,
+      "95% bootstrap CI": "не рассчитан для весовой оценки",
+      "precision_wilson_95_low": null,
+      "precision_wilson_95_high": null,
+      "recall_wilson_95_low": null,
+      "recall_wilson_95_high": null
+    },
+    {
+      "sample_type": "random",
+      "method": "jaro_winkler",
+      "unit": "unique",
+      "n": 108,
+      "TP": 0,
+      "FP": 0,
+      "FN": 0,
+      "TN": 108,
+      "precision": null,
+      "recall": null,
+      "f1": null,
+      "95% bootstrap CI": {},
+      "precision_wilson_95_low": null,
+      "precision_wilson_95_high": null,
+      "recall_wilson_95_low": null,
+      "recall_wilson_95_high": null
+    },
+    {
+      "sample_type": "random",
+      "method": "jaro_winkler",
+      "unit": "cards",
+      "n": 2590,
+      "TP": 0,
+      "FP": 0,
+      "FN": 0,
+      "TN": 2590,
+      "precision": null,
+      "recall": null,
+      "f1": null,
+      "95% bootstrap CI": "не рассчитан для весовой оценки",
+      "precision_wilson_95_low": null,
+      "precision_wilson_95_high": null,
+      "recall_wilson_95_low": null,
+      "recall_wilson_95_high": null
+    },
+    {
+      "sample_type": "challenge",
+      "method": "exact",
+      "unit": "unique",
+      "n": 25,
+      "TP": 2,
+      "FP": 0,
+      "FN": 3,
+      "TN": 20,
+      "precision": 1.0,
+      "recall": 0.4,
+      "f1": 0.5714285714285714,
+      "95% bootstrap CI": {
+        "precision": [
+          1.0,
+          1.0
+        ],
+        "recall": [
+          0.0,
+          1.0
+        ],
+        "f1": [
+          0.0,
+          1.0
+        ]
+      },
+      "precision_wilson_95_low": 0.34238022750665303,
+      "precision_wilson_95_high": 1.0,
+      "recall_wilson_95_low": 0.11762077423264783,
+      "recall_wilson_95_high": 0.769275718723987
+    },
+    {
+      "sample_type": "challenge",
+      "method": "exact",
+      "unit": "cards",
+      "n": 2870,
+      "TP": 2070,
+      "FP": 0,
+      "FN": 62,
+      "TN": 738,
+      "precision": 1.0,
+      "recall": 0.9709193245778611,
+      "f1": 0.9852451213707758,
+      "95% bootstrap CI": "не рассчитан для весовой оценки",
+      "precision_wilson_95_low": null,
+      "precision_wilson_95_high": null,
+      "recall_wilson_95_low": null,
+      "recall_wilson_95_high": null
+    },
+    {
+      "sample_type": "challenge",
+      "method": "jaro_winkler",
+      "unit": "unique",
+      "n": 25,
+      "TP": 5,
+      "FP": 0,
+      "FN": 0,
+      "TN": 20,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "95% bootstrap CI": {
+        "precision": [
+          1.0,
+          1.0
+        ],
+        "recall": [
+          1.0,
+          1.0
+        ],
+        "f1": [
+          1.0,
+          1.0
+        ]
+      },
+      "precision_wilson_95_low": 0.5655175352168251,
+      "precision_wilson_95_high": 1.0,
+      "recall_wilson_95_low": 0.5655175352168251,
+      "recall_wilson_95_high": 1.0
+    },
+    {
+      "sample_type": "challenge",
+      "method": "jaro_winkler",
+      "unit": "cards",
+      "n": 2870,
+      "TP": 2132,
+      "FP": 0,
+      "FN": 0,
+      "TN": 738,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "95% bootstrap CI": "не рассчитан для весовой оценки",
+      "precision_wilson_95_low": null,
+      "precision_wilson_95_high": null,
+      "recall_wilson_95_low": null,
+      "recall_wilson_95_high": null
+    }
+  ],
+  "candidate_summary": [
+    {
+      "method": "exact",
+      "unique_candidates": 23,
+      "card_candidates": 31509,
+      "threshold": "не применяется"
+    },
+    {
+      "method": "jaro_winkler",
+      "unique_candidates": 103,
+      "card_candidates": 35031,
+      "threshold": "0.10, демонстрационный, не выбран по разметке"
+    }
+  ],
+  "benchmark": [
+    {
+      "method": "exact",
+      "repetitions": 5,
+      "batch_size": 5000,
+      "batch_loops": 1140,
+      "processed_values_per_repetition": 5700000,
+      "median_seconds": 0.7232551000001877,
+      "min_seconds": 0.6574468999997407,
+      "max_seconds": 0.8540938999999526,
+      "q1_seconds": 0.6829422000000704,
+      "q3_seconds": 0.8273529999996754,
+      "median_ms_per_value": 0.00012688685964915572,
+      "iqr_seconds": 0.14441079999960493,
+      "dictionary_size": 26
+    },
+    {
+      "method": "jaro_winkler",
+      "repetitions": 5,
+      "batch_size": 5000,
+      "batch_loops": 3,
+      "processed_values_per_repetition": 15000,
+      "median_seconds": 6.1960933999998815,
+      "min_seconds": 5.634504499999821,
+      "max_seconds": 6.877499199999875,
+      "q1_seconds": 5.960437100000036,
+      "q3_seconds": 6.433467999999721,
+      "median_ms_per_value": 0.4130728933333254,
+      "iqr_seconds": 0.47303089999968506,
+      "dictionary_size": 26
+    }
+  ],
+  "limitations": [
+    "Разметка предложена ИИ и одобрена автором; это не независимый экспертный эталон",
+    "Данные относятся к косметике и парфюмерии",
+    "Стоп-список предварительный и не утверждён командой",
+    "Порог 0.10 используется только для демонстрации кандидатов",
+    "Порог 0.19 выбран на validation и автоматически не переносится в рабочий сервис",
+    "Интервалы Уилсона не учитывают все ограничения группового отбора и AI-assisted разметки",
+    "Локальный benchmark нельзя переносить на Colab или VPS без повторного измерения"
+  ]
+}
