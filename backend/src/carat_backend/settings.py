@@ -9,7 +9,7 @@ import tomllib
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -51,6 +51,23 @@ class ObjectStorageSettings(BaseSettings):
     secret_key: str = ""
 
 
+class AuthSettings(BaseSettings):
+    """API_KEY lets a service in without a login (an integration, for example). Empty means this way is off."""
+
+    model_config = SettingsConfigDict(env_prefix="API_")
+
+    # SecretStr keeps the key out of repr(), logs and test failure output
+    key: SecretStr = SecretStr("")
+
+
+class JwtSettings(BaseSettings):
+    """JWT_SECRET signs the login tokens (at least 32 characters). The backend does not start without it."""
+
+    model_config = SettingsConfigDict(env_prefix="JWT_")
+
+    secret: SecretStr = SecretStr("")
+
+
 class PhotoSettings(BaseModel):
     max_size_mb: int = 10
 
@@ -73,13 +90,22 @@ class HealthSettings(BaseModel):
     timeout_seconds: int = Field(default=3, ge=2)
 
 
+class TokenSettings(BaseModel):
+    # The access token is short, so a stolen one stops working soon; the refresh token keeps people logged in
+    access_token_minutes: int = Field(default=15, ge=1)
+    refresh_token_days: int = Field(default=7, ge=1)
+
+
 class Settings(BaseModel):
+    auth: AuthSettings = Field(default_factory=AuthSettings)
+    jwt: JwtSettings = Field(default_factory=JwtSettings)
     database: DatabaseSettings = Field(default_factory=DatabaseSettings)
     object_storage: ObjectStorageSettings = Field(default_factory=ObjectStorageSettings)
     photos: PhotoSettings = PhotoSettings()
     weights: WeightsSettings = Field(default_factory=WeightsSettings)
     checks: CheckSettings = CheckSettings()
     health: HealthSettings = HealthSettings()
+    tokens: TokenSettings = TokenSettings()
 
 
 def load_settings(path: Path) -> Settings:
