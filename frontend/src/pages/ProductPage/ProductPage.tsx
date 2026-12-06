@@ -1,18 +1,58 @@
+import { productErrorMessage, productsApi } from '@/api/products';
 import { Container } from '@/components/ui';
-import type { FC } from 'react';
+import { useEffect, useState } from 'react';
 import { FormProvider } from 'react-hook-form';
-import { Redirect, Route, Switch, useRoute } from 'wouter';
+import { Redirect, Route, Switch, useLocation, useRoute } from 'wouter';
 import { ProductPageFooter, ProductStepper } from './components';
 import { PRODUCT_STEPS } from './constants';
+import { attributesToForm, formToAttributes } from './form/attributes';
 import { useProductForm } from './form/useProductForm';
 
-type ProductPageProps = {
-  mode: 'create' | 'edit';
-};
-
-export const ProductPage: FC<ProductPageProps> = () => {
+export const ProductPage = ({ productId }: { productId?: string }) => {
   const form = useProductForm();
+  const { reset, handleSubmit, formState } = form;
+  const [loading, setLoading] = useState(Boolean(productId));
+  const [loadError, setLoadError] = useState('');
+  const [saveError, setSaveError] = useState('');
   const [, params] = useRoute('/:step');
+  const [, navigate] = useLocation();
+
+  useEffect(() => {
+    if (!productId) return;
+    const controller = new AbortController();
+
+    productsApi
+      .getProduct(productId, controller.signal)
+      .then(({ attributes }) => {
+        if (!controller.signal.aborted) reset(attributesToForm(attributes));
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setLoadError(productErrorMessage(error, 'Не удалось загрузить карточку.'));
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [productId, reset]);
+
+  const save = handleSubmit(async (values) => {
+    setSaveError('');
+    try {
+      const productData = { attributes: formToAttributes(values) };
+      const product = productId
+        ? await productsApi.updateProduct(productId, productData)
+        : await productsApi.createProduct(productData);
+      navigate(`~/product/${product.id}/saved`);
+    } catch (error) {
+      setSaveError(productErrorMessage(error, 'Не удалось сохранить карточку. Повторите попытку.'));
+    }
+  });
+
+  if (loading) return <p role="status">Загрузка карточки…</p>;
+  if (loadError) return <p role="alert">{loadError}</p>;
 
   const index = PRODUCT_STEPS.findIndex((s) => s.id === params?.step);
   const currentStep = PRODUCT_STEPS[index] ?? PRODUCT_STEPS[0];
@@ -59,12 +99,20 @@ export const ProductPage: FC<ProductPageProps> = () => {
             </Route>
           </Switch>
 
+          {saveError && (
+            <Container>
+              <p role="alert" className="text-red-700">
+                {saveError}
+              </p>
+            </Container>
+          )}
           <ProductPageFooter
             prevHref={prevHref}
             prevLabel={prevStep?.title ?? 'Каталог'}
             nextHref={nextHref}
             nextLabel={nextStep?.title}
-            saveHref={index >= 0 ? '/saved' : ''}
+            onSave={index >= 0 ? save : undefined}
+            saving={formState.isSubmitting}
             saveLabel={isLastStep ? 'Сохранить карточку' : 'Сохранить черновик'}
           />
         </div>
