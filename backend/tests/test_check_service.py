@@ -3,8 +3,10 @@ import uuid
 from datetime import UTC, datetime
 from unittest.mock import MagicMock
 
+import pytest
 from carat_algorithms.core import CheckResult, CheckStatus, ProductCard
 
+from carat_backend.domain.errors import ConflictError, PhotoObjectMissingError
 from carat_backend.domain.models import Photo, Product, ProductStatus
 from carat_backend.services.checks import CheckRunner, CheckService
 from carat_backend.services.products import ProductService
@@ -41,6 +43,11 @@ class CountingStore(PhotoObjectStore):
     def get(self, key: str) -> bytes:
         self.loads += 1
         return b"data"
+
+
+class MissingPhotoStore(CountingStore):
+    def get(self, key: str) -> bytes:
+        raise PhotoObjectMissingError()
 
 
 class BlockingCheck:
@@ -84,3 +91,15 @@ def test_waiting_request_loads_no_photos_until_it_gets_a_slot() -> None:
     second.join(timeout=5)
     assert store.loads == 2
     assert session_factory.begin.call_count == 2
+
+
+def test_missing_photo_stops_checks_before_recording_a_partial_result() -> None:
+    runner = MagicMock(spec=CheckRunner)
+    session_factory = MagicMock(spec=SessionFactory)
+    service = CheckService(FixedProducts(), MissingPhotoStore(), runner, session_factory, concurrency=1)
+
+    with pytest.raises(ConflictError):
+        service.check(PRODUCT_ID)
+
+    runner.run.assert_not_called()
+    session_factory.begin.assert_not_called()

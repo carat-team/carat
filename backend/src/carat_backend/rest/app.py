@@ -1,4 +1,10 @@
+import asyncio
+import logging
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager, suppress
+
 from fastapi import Depends, FastAPI
+from starlette.concurrency import run_in_threadpool
 
 from carat_backend.bootstrap import build_services
 from carat_backend.rest.errors import register_error_handlers
@@ -7,6 +13,7 @@ from carat_backend.rest.security import require_access
 from carat_backend.settings import Settings, get_settings
 
 MIN_JWT_SECRET_LENGTH = 32
+logger = logging.getLogger(__name__)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -16,10 +23,31 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             f"JWT_SECRET is missing or shorter than {MIN_JWT_SECRET_LENGTH} characters: login tokens could be forged. "
             "Set it in .env (openssl rand -hex 32)"
         )
-    app = FastAPI(title="Carat")
+    services = build_services(settings)
+    cleanup_interval = settings.photos.cleanup_interval_seconds
+
+    async def clean_photos() -> None:
+        while True:
+            try:
+                await run_in_threadpool(services.photo_cleanup.run_once)
+            except Exception:
+                logger.warning("Photo cleanup cycle failed; will retry")
+            await asyncio.sleep(cleanup_interval)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
+        task = asyncio.create_task(clean_photos())
+        try:
+            yield
+        finally:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
+
+    app = FastAPI(title="Carat", lifespan=lifespan)
     # An empty API key switches the key login off: then only people with a token get in
     app.state.api_key = settings.auth.key.get_secret_value().encode()
-    app.state.services = build_services(settings)
+    app.state.services = services
     register_error_handlers(app)
     # Open: the health probes of an orchestrator cannot log in, and the login itself. The users router checks
     # the caller in each handler
