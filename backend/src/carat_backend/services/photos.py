@@ -24,12 +24,14 @@ class PhotoService:
         max_size_bytes: int,
         segmenter: ISNetSegmenter,
         processing_slots: threading.BoundedSemaphore,
+        processing_slot_wait_timeout_seconds: float,
     ) -> None:
         self._session_factory = session_factory
         self._store = store
         self.max_size_bytes = max_size_bytes
         self._segmenter = segmenter
         self._processing_slots = processing_slots
+        self._processing_slot_wait_timeout_seconds = processing_slot_wait_timeout_seconds
 
     def add(
         self,
@@ -87,12 +89,16 @@ class PhotoService:
         photo = self._get_photo(product_id, photo_id)
         if not self._segmenter.weights_path.is_file():
             raise ServiceUnavailableError("Модель вырезания фона не установлена")
-        with self._processing_slots:
+        if not self._processing_slots.acquire(timeout=self._processing_slot_wait_timeout_seconds):
+            raise ServiceUnavailableError("Сервис обработки занят, попробуйте позже")
+        try:
             content = self._store.get(photo.object_key)
             try:
                 result = cutout_photo(content, self._segmenter)
             except InvalidPhotoError as error:
                 raise InvalidInputError({"photo": str(error)}) from error
+        finally:
+            self._processing_slots.release()
         if result is None:
             raise InvalidInputError({"photo": "На фото не удалось выделить товар"})
         return result

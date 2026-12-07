@@ -1,7 +1,7 @@
 # Backend settings for local development.
 
+concurrency = 4
+processing_slot_wait_timeout_seconds = 60
+
 [photos]
 max_size_mb = 10
-
-[checks]
-concurrency = 2

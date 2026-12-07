@@ -11,17 +11,20 @@ def test_committed_settings_file_loads() -> None:
     settings = load_settings(BACKEND_DIR / "settings.toml")
 
     assert settings.weights.dir == BACKEND_DIR / "../weights"
+    assert settings.concurrency == 4
+    assert settings.processing_slot_wait_timeout_seconds == 60
 
 
 def test_relative_weights_dir_resolves_against_the_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv("WEIGHTS_DIR", "models")
     settings_file = tmp_path / "settings.toml"
-    settings_file.write_text("[checks]\nconcurrency = 4\n")
+    settings_file.write_text("concurrency = 4\nprocessing_slot_wait_timeout_seconds = 10\n")
 
     settings = load_settings(settings_file)
 
     assert settings.weights.dir == tmp_path / "models"
-    assert settings.checks.concurrency == 4
+    assert settings.concurrency == 4
+    assert settings.processing_slot_wait_timeout_seconds == 10
 
 
 def test_absolute_weights_dir_is_kept(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

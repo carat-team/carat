@@ -29,17 +29,23 @@ def build_services(settings: Settings) -> Services:
     session_factory = create_session_factory(settings.database.url)
     store = create_photo_object_store(settings.object_storage)
     products = ProductService(session_factory)
-    processing_slots = BoundedSemaphore(settings.checks.concurrency)
+    processing_slots = BoundedSemaphore(settings.concurrency)
     segmenter = ISNetSegmenter(settings.weights.dir)
     return Services(
         products=products,
         photos=PhotoService(
-            session_factory, store, settings.photos.max_size_mb * 1024 * 1024, segmenter, processing_slots
+            session_factory,
+            store,
+            settings.photos.max_size_mb * 1024 * 1024,
+            segmenter,
+            processing_slots,
+            settings.processing_slot_wait_timeout_seconds,
         ),
         checks=CheckService(
             products,
             store,
             CheckRunner(get_checks(settings.weights.dir, background_segmenter=segmenter)),
             processing_slots,
+            settings.processing_slot_wait_timeout_seconds,
         ),
     )

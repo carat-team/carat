@@ -2,8 +2,10 @@ import threading
 import uuid
 from datetime import UTC, datetime
 
+import pytest
 from carat_algorithms.core import CheckResult, CheckStatus, ProductCard
 
+from carat_backend.domain.errors import ServiceUnavailableError
 from carat_backend.domain.models import Photo, Product, ProductStatus
 from carat_backend.services.checks import CheckRunner, CheckService
 from carat_backend.services.products import ProductService
@@ -65,7 +67,7 @@ class BlockingCheck:
 def test_waiting_request_loads_no_photos_until_it_gets_a_slot() -> None:
     store = CountingStore()
     check = BlockingCheck()
-    service = CheckService(FixedProducts(), store, CheckRunner([check]), threading.BoundedSemaphore(1))
+    service = CheckService(FixedProducts(), store, CheckRunner([check]), threading.BoundedSemaphore(1), 1)
     first = threading.Thread(target=service.check, args=(PRODUCT_ID,))
     second = threading.Thread(target=service.check, args=(PRODUCT_ID,))
 
@@ -79,3 +81,15 @@ def test_waiting_request_loads_no_photos_until_it_gets_a_slot() -> None:
     first.join(timeout=5)
     second.join(timeout=5)
     assert store.loads == 2
+
+
+def test_check_fails_if_processing_slot_wait_times_out() -> None:
+    slots = threading.BoundedSemaphore(1)
+    slots.acquire()
+    service = CheckService(FixedProducts(), CountingStore(), CheckRunner([]), slots, 0.01)
+
+    try:
+        with pytest.raises(ServiceUnavailableError):
+            service.check(PRODUCT_ID)
+    finally:
+        slots.release()

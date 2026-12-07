@@ -63,17 +63,14 @@ class WeightsSettings(BaseSettings):
     dir: Path = Path("../weights")
 
 
-class CheckSettings(BaseModel):
-    # How many cards may run checks at the same time; heavy checks share one process
-    concurrency: int = 2
-
-
 class Settings(BaseModel):
     database: DatabaseSettings = Field(default_factory=DatabaseSettings)
     object_storage: ObjectStorageSettings = Field(default_factory=ObjectStorageSettings)
     photos: PhotoSettings = PhotoSettings()
     weights: WeightsSettings = Field(default_factory=WeightsSettings)
-    checks: CheckSettings = CheckSettings()
+    # Checks and photo cutouts share these processing slots.
+    concurrency: int = 4
+    processing_slot_wait_timeout_seconds: float = 60
 
 
 def load_settings(path: Path) -> Settings:

@@ -56,7 +56,8 @@ Settings come from two places:
 | `S3_SECURE` | env | `false` | Use HTTPS |
 | `S3_ACCESS_KEY`, `S3_SECRET_KEY` | env | empty | Object storage credentials |
 | `[photos] max_size_mb` | TOML | `10` | Larger uploads are rejected with 422 |
-| `[checks] concurrency` | TOML | `2` | How many cards can run their checks at the same time |
+| `concurrency` | TOML | `4` | Shared processing slots for checks and photo cutouts |
+| `processing_slot_wait_timeout_seconds` | TOML | `60` | Maximum time to wait for a shared processing slot before returning 503 |
 | `WEIGHTS_DIR` | env | `../weights` | The repository's `weights/` directory; relative paths resolve against the directory of the TOML file. The image sets `/app/weights` |
 | `SETTINGS_FILE` | env | `settings.toml` | Path to the TOML file |
 
@@ -125,8 +126,8 @@ result back to a schema; services take and return `domain` models and raise `dom
   twice. The `justfile` and the Dockerfile both pin `--workers 1`.
 - **Plain `def` handlers.** Checks block the CPU. FastAPI runs `def` handlers in a thread pool, while an
   `async def` handler would block the event loop for every other request.
-- **A concurrency limit.** `[checks] concurrency` caps how many cards run checks at once, so a burst of requests
-  cannot exhaust memory.
+- **A concurrency limit.** `concurrency` caps simultaneous checks and photo cutouts, so a burst of requests
+  cannot exhaust memory. Requests return 503 if they wait longer than `processing_slot_wait_timeout_seconds`.
 - **Photos in object storage.** The database keeps metadata and an object key; the bytes go to an S3-compatible
   bucket, so the same code runs against RustFS locally and any S3 service in production.
 - **Ready for gRPC.** If Честный Знак integrates over gRPC, a `carat_backend/grpc/` package gets a servicer that

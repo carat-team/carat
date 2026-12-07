@@ -6,6 +6,7 @@ from collections.abc import Sequence
 
 from carat_algorithms.core import CardPhoto, Check, CheckResult, CheckStatus, ProductCard
 
+from carat_backend.domain.errors import ServiceUnavailableError
 from carat_backend.services.products import ProductService
 from carat_backend.storage.object_store import PhotoObjectStore
 
@@ -54,16 +55,20 @@ class CheckService:
         store: PhotoObjectStore,
         runner: CheckRunner,
         processing_slots: threading.BoundedSemaphore,
+        processing_slot_wait_timeout_seconds: float,
     ) -> None:
         self._products = products
         self._store = store
         self._runner = runner
         self._semaphore = processing_slots
+        self._processing_slot_wait_timeout_seconds = processing_slot_wait_timeout_seconds
 
     def check(self, product_id: uuid.UUID) -> list[CheckResult]:
         product = self._products.get(product_id)
         # The limit covers photo loading too, so waiting requests hold no photo bytes in memory
-        with self._semaphore:
+        if not self._semaphore.acquire(timeout=self._processing_slot_wait_timeout_seconds):
+            raise ServiceUnavailableError("Сервис обработки занят, попробуйте позже")
+        try:
             photos = tuple(
                 CardPhoto(
                     content=self._store.get(photo.object_key),
@@ -73,3 +78,5 @@ class CheckService:
                 for photo in product.photos
             )
             return self._runner.run(ProductCard.model_validate({**product.attributes, "photos": photos}))
+        finally:
+            self._semaphore.release()
