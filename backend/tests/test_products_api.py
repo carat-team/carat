@@ -215,6 +215,13 @@ def test_users_only_see_and_edit_their_own_cards_while_admins_and_api_key_see_al
     assert client.get(photo["url"], headers=admin_headers).status_code == 200
     assert len(client.get(f"/api/products/{alice_card['id']}/check/history", headers=admin_headers).json()) == 1
     assert {row["id"] for row in client.get("/api/products", headers={"X-API-Key": api_key}).json()} == expected_ids
+    assert [row["id"] for row in client.get(f"/api/products?ownerId={alice.id}", headers=admin_headers).json()] == [
+        alice_card["id"]
+    ]
+    assert [
+        row["id"] for row in client.get(f"/api/products?ownerId={bob.id}", headers={"X-API-Key": api_key}).json()
+    ] == [bob_card["id"]]
+    assert client.get(f"/api/products?ownerId={bob.id}", headers=alice_headers).status_code == 403
 
 
 def test_admin_can_reassign_and_clear_product_owner(client: TestClient, database_url: str) -> None:

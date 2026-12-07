@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Body
+from fastapi import APIRouter, Body, Query
 
 from carat_backend.rest.dependencies import ServicesDependency
 from carat_backend.rest.schemas.products import (
@@ -17,8 +17,14 @@ router = APIRouter(prefix="/api/products", tags=["products"])
 
 
 @router.get("")
-def list_products(services: ServicesDependency, principal: AccessPrincipal) -> list[ProductListItem]:
-    return [ProductListItem.from_domain(product) for product in services.products.list(principal.user)]
+def list_products(
+    services: ServicesDependency,
+    principal: AccessPrincipal,
+    owner_id: Annotated[uuid.UUID | None, Query(alias="ownerId")] = None,
+) -> list[ProductListItem]:
+    return [
+        ProductListItem.from_domain(product) for product in services.products.list(principal.user, owner_id=owner_id)
+    ]
 
 
 @router.post("", status_code=201)

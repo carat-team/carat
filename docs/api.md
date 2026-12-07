@@ -123,7 +123,7 @@ curl -X POST http://localhost:8080/api/auth/login -d "username=admin@example.com
 
 | Метод | Путь | Тело запроса | Ответ |
 |---|---|---|---|
-| GET | `/api/products` | - | список строк каталога |
+| GET | `/api/products` | - (необязательный `?ownerId=<uuid>` для администратора/ключа) | список строк каталога |
 | POST | `/api/products` | `{ "attributes": {...} }` или пустое тело | 201, карточка |
 | GET | `/api/products/{id}` | - | карточка |
 | PATCH | `/api/products/{id}` | `{ "attributes": {...} }` | карточка |
