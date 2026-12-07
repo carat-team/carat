@@ -15,13 +15,11 @@ function App() {
           <DraftSavedPage />
         </Route>
         <Route path="/product/new" nest>
-          <ProductPage mode="create" />
+          <ProductPage />
         </Route>
-        <Route path="/product/:id/saved">
-          <DraftSavedPage />
-        </Route>
+        <Route path="/product/:id/saved">{({ id }) => <DraftSavedPage productId={id} />}</Route>
         <Route path="/product/:id" nest>
-          <ProductPage mode="edit" />
+          {({ id }) => <ProductPage key={id} productId={id} />}
         </Route>
 
         <Route>
