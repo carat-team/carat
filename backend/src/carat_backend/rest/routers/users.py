@@ -17,7 +17,7 @@ def get_me(user: CurrentUser) -> UserOut:
 
 @router.post("/me/password", status_code=204)
 def change_password(body: PasswordChange, services: ServicesDependency, user: CurrentUser) -> None:
-    services.users.change_password(user.id, body.current_password, body.new_password)
+    services.auth.change_password(user.id, body.current_password, body.new_password)
 
 
 @router.get("")

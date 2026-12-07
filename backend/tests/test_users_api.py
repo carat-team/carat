@@ -395,6 +395,38 @@ def test_password_change_needs_a_person_and_checks_both_fields(client: TestClien
     assert client.post("/api/auth/login", data={"username": user.email, "password": PASSWORD}).status_code == 200
 
 
+def test_repeated_wrong_current_passwords_return_429(client: TestClient, users: UserService) -> None:
+    alice = create_user(users)
+    bob = create_user(users)
+    alice_headers = log_in(client, alice.email)
+    bob_headers = log_in(client, bob.email)
+    drop_api_key(client)
+
+    for _ in range(5):
+        wrong = client.post(
+            "/api/users/me/password",
+            json={"currentPassword": "wrong password", "newPassword": "new horse battery"},
+            headers=alice_headers,
+        )
+        assert wrong.status_code == 422
+
+    blocked = client.post(
+        "/api/users/me/password",
+        json={"currentPassword": "wrong password", "newPassword": "new horse battery"},
+        headers=alice_headers,
+    )
+    assert blocked.status_code == 429
+    assert int(blocked.headers["Retry-After"]) >= 1
+    assert (
+        client.post(
+            "/api/users/me/password",
+            json={"currentPassword": PASSWORD, "newPassword": "new horse battery"},
+            headers=bob_headers,
+        ).status_code
+        == 204
+    )
+
+
 def test_only_an_admin_lists_users_newest_first_without_password_data(client: TestClient, users: UserService) -> None:
     admin = create_user(users, Role.ADMIN)
     ordinary = create_user(users)

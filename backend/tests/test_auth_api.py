@@ -143,21 +143,55 @@ def test_login_limiter_isolates_ips_caps_password_spraying_and_expires() -> None
     now = 100.0
     limiter = LoginRateLimiter(max_attempts=2, max_ip_attempts=3, window_seconds=60, clock=lambda: now)
 
-    limiter.record_failure("admin@example.com", "203.0.113.10")
-    limiter.record_failure("ADMIN@example.com", "203.0.113.10")
+    for email in ("admin@example.com", "ADMIN@example.com"):
+        with pytest.raises(AuthenticationError), limiter.attempt(email, "203.0.113.10"):
+            raise AuthenticationError("bad")
 
-    with pytest.raises(RateLimitExceededError) as blocked:
-        limiter.check("admin@example.com", "203.0.113.10")
+    with pytest.raises(RateLimitExceededError) as blocked, limiter.attempt("admin@example.com", "203.0.113.10"):
+        pass
     assert blocked.value.retry_after == 60
-    # Another IP trying the same account is not locked out by the attacker
-    limiter.check("admin@example.com", "198.51.100.5")
+    # Another IP trying the same account is not locked out by the attacker, and a good login refunds its slot
+    with limiter.attempt("admin@example.com", "198.51.100.5"):
+        pass
 
     # One more failure on a different account trips the per-IP spray cap (3 total from 203.0.113.10)
-    limiter.record_failure("other@example.com", "203.0.113.10")
-    with pytest.raises(RateLimitExceededError):
-        limiter.check("brand-new@example.com", "203.0.113.10")
+    with pytest.raises(AuthenticationError), limiter.attempt("other@example.com", "203.0.113.10"):
+        raise AuthenticationError("bad")
+    with pytest.raises(RateLimitExceededError), limiter.attempt("brand-new@example.com", "203.0.113.10"):
+        pass
 
     # Once the window passes, attempts are allowed again
     now += 61.0
-    limiter.check("admin@example.com", "203.0.113.10")
-    limiter.check("brand-new@example.com", "203.0.113.10")
+    with limiter.attempt("admin@example.com", "203.0.113.10"):
+        pass
+    with limiter.attempt("brand-new@example.com", "203.0.113.10"):
+        pass
+
+
+def test_login_limiter_reserves_slots_across_parallel_in_flight_requests() -> None:
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    limiter = LoginRateLimiter(max_attempts=3, max_ip_attempts=10, window_seconds=60)
+    entered = threading.Barrier(4)
+    release = threading.Event()
+
+    def try_login() -> str:
+        try:
+            with limiter.attempt("alice@example.com", "203.0.113.10"):
+                entered.wait(timeout=5)
+                release.wait(timeout=5)
+                raise AuthenticationError("bad")
+        except RateLimitExceededError:
+            return "limited"
+        except AuthenticationError:
+            return "failed"
+        return "ok"
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        first_three = [pool.submit(try_login) for _ in range(3)]
+        entered.wait(timeout=5)
+        extra = [pool.submit(try_login) for _ in range(5)]
+        assert [future.result(timeout=5) for future in extra] == ["limited"] * 5
+        release.set()
+        assert [future.result(timeout=5) for future in first_three] == ["failed"] * 3

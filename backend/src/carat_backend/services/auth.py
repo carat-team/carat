@@ -5,7 +5,8 @@ import threading
 import time
 import uuid
 from collections import OrderedDict, deque
-from collections.abc import Callable
+from collections.abc import Callable, Generator
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
@@ -13,7 +14,7 @@ import jwt
 from pydantic import SecretStr
 
 from carat_backend.domain.auth import TokenPair, User
-from carat_backend.domain.errors import AuthenticationError, RateLimitExceededError
+from carat_backend.domain.errors import AuthenticationError, InvalidInputError, RateLimitExceededError
 from carat_backend.services.users import UserService, normalize_email
 from carat_backend.storage.database import SessionFactory
 from carat_backend.storage.repositories.refresh_tokens import RefreshTokenRepository
@@ -55,32 +56,76 @@ class LoginRateLimiter:
         self._lock = threading.Lock()
         self._buckets: OrderedDict[str, deque[float]] = OrderedDict()
 
-    def check(self, email: str, client_ip: str | None) -> None:
-        now = self._clock()
-        cutoff = now - self._window
+    @contextmanager
+    def attempt(self, email: str, client_ip: str | None = None) -> Generator[None]:
         account_key = _account_bucket(email, client_ip)
         ip_key = _ip_bucket(client_ip)
+        limits = [(account_key, self._max_attempts)]
+        if ip_key is not None:
+            limits.append((ip_key, self._max_ip_attempts))
+        reserved_at = self._acquire(limits)
+        try:
+            yield
+        except AuthenticationError:
+            raise
+        except BaseException:
+            self._release([key for key, _ in limits], reserved_at)
+            raise
+        else:
+            with self._lock:
+                self._buckets.pop(account_key, None)
+                if ip_key is not None:
+                    self._discard(ip_key, reserved_at)
+
+    @contextmanager
+    def password_attempt(self, user_id: uuid.UUID) -> Generator[None]:
+        user_key = _password_bucket(user_id)
+        reserved_at = self._acquire([(user_key, self._max_attempts)])
+        try:
+            yield
+        except AuthenticationError:
+            raise
+        except InvalidInputError as error:
+            if "currentPassword" not in error.fields:
+                with self._lock:
+                    self._buckets.pop(user_key, None)
+            raise
+        except BaseException:
+            self._release([user_key], reserved_at)
+            raise
+        else:
+            with self._lock:
+                self._buckets.pop(user_key, None)
+
+    def _acquire(self, limits: list[tuple[str, int]]) -> float:
+        now = self._clock()
+        cutoff = now - self._window
         with self._lock:
-            wait = self._retry_after(account_key, self._max_attempts, now, cutoff)
-            if ip_key is not None:
-                wait = max(wait, self._retry_after(ip_key, self._max_ip_attempts, now, cutoff))
+            wait = 0
+            for key, limit in limits:
+                wait = max(wait, self._retry_after(key, limit, now, cutoff))
+            if wait == 0:
+                for key, _ in limits:
+                    self._push(key, now, cutoff)
         if wait > 0:
             raise RateLimitExceededError(TOO_MANY_ATTEMPTS_MESSAGE, wait)
+        return now
 
-    def record_failure(self, email: str, client_ip: str | None) -> None:
-        now = self._clock()
-        cutoff = now - self._window
-        account_key = _account_bucket(email, client_ip)
-        ip_key = _ip_bucket(client_ip)
+    def _release(self, keys: list[str], reserved_at: float) -> None:
         with self._lock:
-            self._push(account_key, now, cutoff)
-            if ip_key is not None:
-                self._push(ip_key, now, cutoff)
+            for key in keys:
+                self._discard(key, reserved_at)
 
-    def clear_account(self, email: str, client_ip: str | None) -> None:
-        account_key = _account_bucket(email, client_ip)
-        with self._lock:
-            self._buckets.pop(account_key, None)
+    def _discard(self, key: str, reserved_at: float) -> None:
+        attempts = self._buckets.get(key)
+        if attempts is None:
+            return
+        try:
+            attempts.remove(reserved_at)
+        except ValueError:
+            return
+        if not attempts:
+            del self._buckets[key]
 
     def _retry_after(self, key: str, limit: int, now: float, cutoff: float) -> int:
         attempts = self._buckets.get(key)
@@ -146,18 +191,17 @@ class AuthService:
         self._limiter = limiter or LoginRateLimiter()
 
     def login(self, email: str, password: str, client_ip: str | None = None) -> TokenPair:
-        self._limiter.check(email, client_ip)
-        try:
+        with self._limiter.attempt(email, client_ip):
             user = self._users.authenticate(email, password)
-        except AuthenticationError:
-            self._limiter.record_failure(email, client_ip)
-            raise
-        self._limiter.clear_account(email, client_ip)
         now = datetime.now(UTC)
         with self._session_factory.begin() as session:
             tokens = RefreshTokenRepository(session)
             tokens.purge_expired(now - PURGE_AFTER)
             return self._issue(tokens, user, uuid.uuid4(), now, now)
+
+    def change_password(self, user_id: uuid.UUID, current_password: str, new_password: str) -> None:
+        with self._limiter.password_attempt(user_id):
+            self._users.change_password(user_id, current_password, new_password)
 
     def refresh(self, refresh_token: str) -> TokenPair:
         now = datetime.now(UTC)
@@ -236,3 +280,7 @@ def _ip_bucket(client_ip: str | None) -> str | None:
     if not client_ip:
         return None
     return "ip:" + _hash(client_ip)
+
+
+def _password_bucket(user_id: uuid.UUID) -> str:
+    return "pwd:" + _hash(str(user_id))
