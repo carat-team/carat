@@ -324,3 +324,187 @@ def test_create_admin_asks_twice_and_refuses_two_different_answers(
     assert create_admin([new_email()], users) == 1
 
     assert "differ" in caplog.text
+
+
+def test_a_user_can_change_their_password_and_old_refresh_tokens_are_revoked(
+    client: TestClient, users: UserService
+) -> None:
+    user = create_user(users)
+    first_login = client.post("/api/auth/login", data={"username": user.email, "password": PASSWORD}).json()
+    second_login = client.post("/api/auth/login", data={"username": user.email, "password": PASSWORD}).json()
+    headers = {"Authorization": f"Bearer {first_login['access_token']}"}
+    drop_api_key(client)
+    new_password = "new horse battery staple"
+
+    response = client.post(
+        "/api/users/me/password",
+        json={"currentPassword": PASSWORD, "newPassword": new_password},
+        headers=headers,
+    )
+
+    assert response.status_code == 204
+    assert client.post("/api/auth/login", data={"username": user.email, "password": PASSWORD}).status_code == 401
+    assert client.post("/api/auth/login", data={"username": user.email, "password": new_password}).status_code == 200
+    for session in (first_login, second_login):
+        revoked = client.post("/api/auth/refresh", json={"refresh_token": session["refresh_token"]})
+        assert revoked.status_code == 401
+
+
+def test_password_change_needs_a_person_and_checks_both_fields(client: TestClient, users: UserService) -> None:
+    assert (
+        client.post("/api/users/me/password", json={"currentPassword": PASSWORD, "newPassword": PASSWORD}).status_code
+        == 403
+    )
+
+    user = create_user(users)
+    headers = log_in(client, user.email)
+    drop_api_key(client)
+    cases: list[tuple[dict[str, object], dict[str, str]]] = [
+        (
+            {"currentPassword": "wrong password", "newPassword": "new horse battery"},
+            {"currentPassword": "Неверный текущий пароль"},
+        ),
+        (
+            {"currentPassword": PASSWORD, "newPassword": "short"},
+            {"newPassword": "Пароль должен быть не короче 8 символов"},
+        ),
+        (
+            {"currentPassword": "wrong password", "newPassword": "short"},
+            {
+                "currentPassword": "Неверный текущий пароль",
+                "newPassword": "Пароль должен быть не короче 8 символов",
+            },
+        ),
+        (
+            {"currentPassword": PASSWORD, "newPassword": "x" * 129},
+            {"newPassword": "Слишком длинное значение"},
+        ),
+        (
+            {"currentPassword": PASSWORD, "newPassword": PASSWORD, "confirm": PASSWORD},
+            {"confirm": "Неизвестное поле"},
+        ),
+        ({}, {"currentPassword": "Обязательное поле", "newPassword": "Обязательное поле"}),
+    ]
+
+    for body, fields in cases:
+        response = client.post("/api/users/me/password", json=body, headers=headers)
+
+        assert response.status_code == 422, body
+        assert response.json() == {"error": "VALIDATION_ERROR", "fields": fields}
+
+    assert client.post("/api/auth/login", data={"username": user.email, "password": PASSWORD}).status_code == 200
+
+
+def test_repeated_wrong_current_passwords_return_429(client: TestClient, users: UserService) -> None:
+    alice = create_user(users)
+    bob = create_user(users)
+    alice_headers = log_in(client, alice.email)
+    bob_headers = log_in(client, bob.email)
+    drop_api_key(client)
+
+    for _ in range(5):
+        wrong = client.post(
+            "/api/users/me/password",
+            json={"currentPassword": "wrong password", "newPassword": "new horse battery"},
+            headers=alice_headers,
+        )
+        assert wrong.status_code == 422
+
+    blocked = client.post(
+        "/api/users/me/password",
+        json={"currentPassword": "wrong password", "newPassword": "new horse battery"},
+        headers=alice_headers,
+    )
+    assert blocked.status_code == 429
+    assert int(blocked.headers["Retry-After"]) >= 1
+    assert (
+        client.post(
+            "/api/users/me/password",
+            json={"currentPassword": PASSWORD, "newPassword": "new horse battery"},
+            headers=bob_headers,
+        ).status_code
+        == 204
+    )
+
+
+def test_only_an_admin_lists_users_newest_first_without_password_data(client: TestClient, users: UserService) -> None:
+    admin = create_user(users, Role.ADMIN)
+    ordinary = create_user(users)
+    admin_headers = log_in(client, admin.email)
+    user_headers = log_in(client, ordinary.email)
+
+    assert client.get("/api/users").status_code == 403
+    assert client.get("/api/users", headers=user_headers).status_code == 403
+    drop_api_key(client)
+
+    response = client.get("/api/users", headers=admin_headers)
+
+    assert response.status_code == 200
+    rows = response.json()
+    ids = [row["id"] for row in rows]
+    assert ids.index(str(ordinary.id)) < ids.index(str(admin.id))
+    assert set(rows[0]) == {"id", "email", "role", "isActive", "createdAt"}
+    assert "password" not in response.text.lower()
+
+
+def test_an_admin_deactivates_and_reactivates_a_user_without_reviving_old_sessions(
+    client: TestClient, users: UserService
+) -> None:
+    admin = create_user(users, Role.ADMIN)
+    target = create_user(users)
+    session = client.post("/api/auth/login", data={"username": target.email, "password": PASSWORD}).json()
+    target_headers = {"Authorization": f"Bearer {session['access_token']}"}
+    admin_headers = log_in(client, admin.email)
+    drop_api_key(client)
+
+    deactivated = client.patch(f"/api/users/{target.id}", json={"isActive": False}, headers=admin_headers)
+
+    assert deactivated.status_code == 200
+    assert deactivated.json()["isActive"] is False
+    assert client.get("/api/products", headers=target_headers).status_code == 401
+    assert client.post("/api/auth/refresh", json={"refresh_token": session["refresh_token"]}).status_code == 401
+    assert client.post("/api/auth/login", data={"username": target.email, "password": PASSWORD}).status_code == 401
+
+    reactivated = client.patch(f"/api/users/{target.id}", json={"isActive": True}, headers=admin_headers)
+
+    assert reactivated.status_code == 200
+    assert reactivated.json()["isActive"] is True
+    # Old refresh tokens stay dead even after the account is turned back on
+    assert client.post("/api/auth/refresh", json={"refresh_token": session["refresh_token"]}).status_code == 401
+    assert client.post("/api/auth/login", data={"username": target.email, "password": PASSWORD}).status_code == 200
+
+
+def test_user_update_handles_roles_forbids_self_lockout_and_validates_body(
+    client: TestClient, users: UserService
+) -> None:
+    admin = create_user(users, Role.ADMIN)
+    ordinary = create_user(users)
+    admin_headers = log_in(client, admin.email)
+    user_headers = log_in(client, ordinary.email)
+
+    assert client.patch(f"/api/users/{admin.id}", json={"isActive": False}).status_code == 403
+    assert client.patch(f"/api/users/{admin.id}", json={"isActive": False}, headers=user_headers).status_code == 403
+    drop_api_key(client)
+
+    assert (
+        client.patch(f"/api/users/{uuid.uuid4()}", json={"isActive": False}, headers=admin_headers).status_code == 404
+    )
+    assert client.patch(f"/api/users/{admin.id}", json={"isActive": False}, headers=admin_headers).status_code == 409
+    assert client.patch(f"/api/users/{admin.id}", json={"role": "user"}, headers=admin_headers).status_code == 409
+
+    promoted = client.patch(f"/api/users/{ordinary.id}", json={"role": "admin"}, headers=admin_headers)
+    assert promoted.status_code == 200
+    assert promoted.json()["role"] == "admin"
+    assert client.get("/api/users", headers=user_headers).status_code == 200
+
+    bad_cases: list[tuple[dict[str, object], dict[str, str]]] = [
+        ({"isActive": None}, {"isActive": "Неверный тип значения"}),
+        ({"isActive": "nope"}, {"isActive": "Неверный тип значения"}),
+        ({"role": None}, {"role": "Недопустимое значение"}),
+        ({"role": "owner"}, {"role": "Недопустимое значение"}),
+        ({"email": "x@example.com"}, {"email": "Неизвестное поле"}),
+    ]
+    for body, fields in bad_cases:
+        bad = client.patch(f"/api/users/{ordinary.id}", json=body, headers=admin_headers)
+        assert bad.status_code == 422, body
+        assert bad.json() == {"error": "VALIDATION_ERROR", "fields": fields}

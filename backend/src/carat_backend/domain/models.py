@@ -34,6 +34,7 @@ class Product:
     # Card fields keyed by their API names (fullName, volume, ...), values as stored JSON
     attributes: dict[str, Any]
     photos: tuple[Photo, ...]
+    owner_id: uuid.UUID | None = None
 
 
 @dataclass(frozen=True)

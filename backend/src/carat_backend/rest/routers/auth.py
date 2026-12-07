@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from fastapi.security import OAuth2PasswordRequestForm
 
 from carat_backend.rest.dependencies import ServicesDependency
@@ -10,9 +10,14 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
 @router.post("/login")
-def login(form: Annotated[OAuth2PasswordRequestForm, Depends()], services: ServicesDependency) -> TokenOut:
+def login(
+    request: Request,
+    form: Annotated[OAuth2PasswordRequestForm, Depends()],
+    services: ServicesDependency,
+) -> TokenOut:
     """Log in with the e-mail in `username` and the password, both as a form. Returns an access and a refresh token."""
-    return TokenOut.from_domain(services.auth.login(form.username, form.password))
+    client_ip = request.client.host if request.client else None
+    return TokenOut.from_domain(services.auth.login(form.username, form.password, client_ip=client_ip))
 
 
 @router.post("/refresh")

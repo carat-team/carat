@@ -8,10 +8,13 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from carat_backend.bootstrap import Services
-from carat_backend.domain.errors import AuthenticationError
+from carat_backend.domain.errors import AuthenticationError, RateLimitExceededError
 from carat_backend.rest.app import create_app
 from carat_backend.rest.security import require_access
+from carat_backend.services.auth import LoginRateLimiter
+from carat_backend.services.users import UserService
 from carat_backend.settings import JwtSettings, Settings
+from carat_backend.storage.database import create_session_factory
 
 PRODUCT_ID = uuid.uuid4()
 PHOTO_ID = uuid.uuid4()
@@ -26,8 +29,12 @@ PROTECTED_ROUTES = [
     ("GET", f"/api/products/{PRODUCT_ID}/photos/{PHOTO_ID}/content"),
     ("DELETE", f"/api/products/{PRODUCT_ID}/photos/{PHOTO_ID}"),
     ("POST", f"/api/products/{PRODUCT_ID}/check"),
+    ("GET", f"/api/products/{PRODUCT_ID}/check/history"),
     ("GET", "/api/users/me"),
+    ("POST", "/api/users/me/password"),
+    ("GET", "/api/users"),
     ("POST", "/api/users"),
+    ("PATCH", f"/api/users/{PRODUCT_ID}"),
 ]
 
 
@@ -109,3 +116,82 @@ def test_the_secrets_come_from_the_environment_and_are_not_printed(monkeypatch: 
     assert settings.jwt.secret.get_secret_value() == "another-secret-value"
     assert "super-secret-value" not in repr(settings)
     assert "another-secret-value" not in repr(settings)
+
+
+def test_repeated_failed_logins_return_429_with_retry_after_while_other_users_can_still_log_in(
+    client: TestClient, database_url: str
+) -> None:
+    users = UserService(create_session_factory(database_url))
+    password = "correct horse battery"
+    alice = users.create(f"{uuid.uuid4().hex[:12]}@example.com", password)
+    bob = users.create(f"{uuid.uuid4().hex[:12]}@example.com", password)
+
+    for attempt in range(5):
+        email = alice.email.upper() if attempt % 2 else alice.email
+        failed = client.post("/api/auth/login", data={"username": email, "password": "wrong password"})
+        assert failed.status_code == 401
+
+    blocked = client.post("/api/auth/login", data={"username": alice.email, "password": password})
+
+    assert blocked.status_code == 429
+    assert blocked.json() == {"detail": "Too many login attempts, try again later"}
+    assert int(blocked.headers["Retry-After"]) >= 1
+    assert client.post("/api/auth/login", data={"username": bob.email, "password": password}).status_code == 200
+
+
+def test_login_limiter_isolates_ips_caps_password_spraying_and_expires() -> None:
+    now = 100.0
+    limiter = LoginRateLimiter(max_attempts=2, max_ip_attempts=3, window_seconds=60, clock=lambda: now)
+
+    for email in ("admin@example.com", "ADMIN@example.com"):
+        with pytest.raises(AuthenticationError), limiter.attempt(email, "203.0.113.10"):
+            raise AuthenticationError("bad")
+
+    with pytest.raises(RateLimitExceededError) as blocked, limiter.attempt("admin@example.com", "203.0.113.10"):
+        pass
+    assert blocked.value.retry_after == 60
+    # Another IP trying the same account is not locked out by the attacker, and a good login refunds its slot
+    with limiter.attempt("admin@example.com", "198.51.100.5"):
+        pass
+
+    # One more failure on a different account trips the per-IP spray cap (3 total from 203.0.113.10)
+    with pytest.raises(AuthenticationError), limiter.attempt("other@example.com", "203.0.113.10"):
+        raise AuthenticationError("bad")
+    with pytest.raises(RateLimitExceededError), limiter.attempt("brand-new@example.com", "203.0.113.10"):
+        pass
+
+    # Once the window passes, attempts are allowed again
+    now += 61.0
+    with limiter.attempt("admin@example.com", "203.0.113.10"):
+        pass
+    with limiter.attempt("brand-new@example.com", "203.0.113.10"):
+        pass
+
+
+def test_login_limiter_reserves_slots_across_parallel_in_flight_requests() -> None:
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    limiter = LoginRateLimiter(max_attempts=3, max_ip_attempts=10, window_seconds=60)
+    entered = threading.Barrier(4)
+    release = threading.Event()
+
+    def try_login() -> str:
+        try:
+            with limiter.attempt("alice@example.com", "203.0.113.10"):
+                entered.wait(timeout=5)
+                release.wait(timeout=5)
+                raise AuthenticationError("bad")
+        except RateLimitExceededError:
+            return "limited"
+        except AuthenticationError:
+            return "failed"
+        return "ok"
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        first_three = [pool.submit(try_login) for _ in range(3)]
+        entered.wait(timeout=5)
+        extra = [pool.submit(try_login) for _ in range(5)]
+        assert [future.result(timeout=5) for future in extra] == ["limited"] * 5
+        release.set()
+        assert [future.result(timeout=5) for future in first_three] == ["failed"] * 3

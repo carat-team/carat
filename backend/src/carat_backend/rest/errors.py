@@ -10,6 +10,7 @@ from carat_backend.domain.errors import (
     InvalidInputError,
     NotFoundError,
     PermissionDeniedError,
+    RateLimitExceededError,
 )
 
 # Request parts that mean nothing to the frontend: `body.attributes.volume.value` becomes `volume.value`
@@ -75,3 +76,11 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ConflictError)
     def handle_conflict(request: Request, error: ConflictError) -> JSONResponse:
         return JSONResponse(status_code=409, content={"detail": str(error)})
+
+    @app.exception_handler(RateLimitExceededError)
+    def handle_rate_limit(request: Request, error: RateLimitExceededError) -> JSONResponse:
+        return JSONResponse(
+            status_code=429,
+            content={"detail": str(error)},
+            headers={"Retry-After": str(error.retry_after)},
+        )
