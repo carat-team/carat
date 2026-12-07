@@ -1,6 +1,6 @@
 # Контракт проверки качества фото с бэкендом (Taiga #123)
 
-Контракт для проверки качества фото из [задачи в Taiga](https://taiga.nikdor.xyz/project/cogniflex/us/123).
+Контракт для проверки качества фото из [35](https://taiga.nikdor.xyz/project/cogniflex/us/35).
 Проверка `image_quality` уже реализована в `algorithms/` (`vision/quality/`) и зарегистрирована в `get_checks()`.
 Этот документ фиксирует формат её ответа для фронтенда и интеграций.
 
