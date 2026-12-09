@@ -53,7 +53,9 @@ export const productsApi = {
 } as const;
 
 export const productErrorMessage = (error: unknown, fallback: string) => {
-  if (!isAxiosError<{ fields?: Record<string, string> }>(error)) return fallback;
+  if (!isAxiosError<{ fields?: Record<string, string>; detail?: string }>(error)) return fallback;
   const fields = error.response?.data.fields;
-  return fields ? Object.values(fields).join(' ') || fallback : fallback;
+  if (fields) return Object.values(fields).join(' ') || fallback;
+  const detail = error.response?.data.detail;
+  return error.response?.status === 409 && typeof detail === 'string' ? detail : fallback;
 };

@@ -4,7 +4,7 @@ import type { ProductListItem } from '@/types';
 import { IconPlus } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
 import { useLocation } from 'wouter';
-import { ProductTable } from './components/ProductTable';
+import { ProductCatalog } from './components/ProductCatalog';
 
 type CatalogState =
   | { status: 'loading' }
@@ -67,7 +67,7 @@ export const ProductListPage = () => {
   return (
     <main className="flex-1 min-h-0 overflow-y-auto">
       <Container className="py-7">
-        <div className="mb-14 flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+        <div className="mb-7 flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
           <div className="flex flex-col gap-2">
             <h1 className="text-3xl font-semibold leading-tight">Товары</h1>
 
@@ -115,11 +115,10 @@ export const ProductListPage = () => {
             <p className="mt-8 text-sm text-slate-500">Карточек пока нет.</p>
           )}
           {catalog.status === 'ready' && catalog.products.length > 0 && (
-            <ProductTable
+            <ProductCatalog
               products={catalog.products}
               deletingId={deletingId}
               onDeleteProduct={deleteProduct}
-              onOpenProduct={(id) => navigate(`/product/${id}/registration`)}
             />
           )}
         </Card>

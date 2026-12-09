@@ -1,10 +1,10 @@
-import { Container } from '@/components/ui';
+import { Button, Container } from '@/components/ui';
 import { Link } from 'wouter';
 
-export const Header = () => {
+export const Header = ({ onSignOut }: { onSignOut?: () => void }) => {
   return (
     <header className="shrink-0 bg-secondary">
-      <Container className="flex h-18 items-center">
+      <Container className="flex min-h-18 flex-wrap items-center gap-x-4 gap-y-2 py-2">
         {/* Logo */}
         <Link href="/" aria-label="КАРАТ — главная" className="flex items-center gap-4">
           <span className="flex size-10 items-center justify-center rounded-lg bg-primary text-xl font-bold text-secondary">
@@ -15,14 +15,21 @@ export const Header = () => {
         </Link>
 
         {/* Section name */}
-        <Link href="/" className="ml-4 text-sm text-white hover:underline sm:ml-8">
+        <Link href="/" className="text-sm text-white hover:underline">
           Каталог продукции
         </Link>
 
         {/* Project information */}
-        <span className="ml-auto hidden text-sm text-gray-200 sm:inline">
-          MVP · Парфюмерная продукция
-        </span>
+        <div className="ml-auto flex items-center gap-3">
+          <span className="hidden text-sm text-gray-200 md:inline">
+            MVP · Парфюмерная продукция
+          </span>
+          {onSignOut && (
+            <Button variant="outline" size="small" type="button" onClick={onSignOut}>
+              Выйти
+            </Button>
+          )}
+        </div>
       </Container>
     </header>
   );
