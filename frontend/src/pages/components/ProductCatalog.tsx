@@ -39,8 +39,7 @@ export const ProductCatalog = ({ products, onDeleteProduct, deletingId }: Produc
               </span>
             </div>
             <p className="text-sm break-words text-slate-600">
-              {product.brand || 'Бренд не указан'}
-              {product.gtin && <> · GTIN {product.gtin}</>}
+              Товарная группа: Парфюмерия · Бренд: {product.brand || 'не указан'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
