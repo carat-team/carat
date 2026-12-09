@@ -17,7 +17,18 @@ export type ProductAttributes = {
 type ProductChanges = { [Key in keyof ProductAttributes]?: ProductAttributes[Key] | null };
 export type ProductRequestData = { attributes: ProductChanges };
 
-export type ProductResponse = { id: string; attributes: Partial<ProductAttributes> };
+export type ProductPhotoResponse = {
+  id: string;
+  url: string;
+  perspective: string;
+  packageId: string | null;
+};
+
+export type ProductResponse = {
+  id: string;
+  attributes: Partial<ProductAttributes>;
+  photos: ProductPhotoResponse[];
+};
 
 export type CheckStatus = 'PASS' | 'WARNING' | 'REVIEW' | 'NOT_CHECKED' | 'ERROR';
 

@@ -1,7 +1,13 @@
 import type { ProductListItem } from '@/types';
 import { isAxiosError } from 'axios';
 import { apiClient } from '../client';
-import type { CheckResult, CheckRun, ProductRequestData, ProductResponse } from './types';
+import type {
+  CheckResult,
+  CheckRun,
+  ProductPhotoResponse,
+  ProductRequestData,
+  ProductResponse,
+} from './types';
 
 export const productsApi = {
   listProducts: async (signal: AbortSignal) => {
@@ -21,6 +27,37 @@ export const productsApi = {
 
   deleteProduct: async (id: string) => {
     await apiClient.delete(`/api/products/${encodeURIComponent(id)}`);
+  },
+
+  uploadPhoto: async (id: string, file: File, perspective: string, packageId: string) => {
+    const data = new FormData();
+    data.append('file', file);
+    data.append('perspective', perspective);
+    if (packageId) data.append('packageId', packageId);
+
+    const response = await apiClient.post<ProductPhotoResponse>(
+      `/api/products/${encodeURIComponent(id)}/photos`,
+      data,
+    );
+    return response.data;
+  },
+
+  getPhotoContent: async (id: string, photoId: string, signal: AbortSignal) => {
+    const response = await apiClient.get<Blob>(
+      `/api/products/${encodeURIComponent(id)}/photos/${encodeURIComponent(photoId)}/content`,
+      { responseType: 'blob', signal },
+    );
+    return response.data;
+  },
+
+  deletePhoto: async (id: string, photoId: string) => {
+    try {
+      await apiClient.delete(
+        `/api/products/${encodeURIComponent(id)}/photos/${encodeURIComponent(photoId)}`,
+      );
+    } catch (error) {
+      if (!isAxiosError(error) || error.response?.status !== 404) throw error;
+    }
   },
 
   runChecks: async (id: string) => {

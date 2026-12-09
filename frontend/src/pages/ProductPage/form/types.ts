@@ -2,6 +2,13 @@
 
 import type { ProductVolume } from '@/types';
 
+export type ProductFormPhoto = {
+  file: File | null;
+  perspective: string;
+  packageId: string;
+  stored?: { productId: string; id: string };
+};
+
 // UI form values. An empty volume input is represented by null.
 export type ProductFormValues = {
   fullName: string;
@@ -15,11 +22,7 @@ export type ProductFormValues = {
   packageType: string;
   packMaterial: string;
   standardNumber: string[];
-  photos: {
-    file: File | null;
-    perspective: string;
-    packageId: string;
-  }[];
+  photos: ProductFormPhoto[];
 };
 
 // Each step receives its form slice. onChange supplies a shallow partial update.

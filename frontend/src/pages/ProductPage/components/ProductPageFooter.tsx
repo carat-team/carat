@@ -27,7 +27,12 @@ export const ProductPageFooter = ({
     <footer className="mt-auto shrink-0">
       <Container className="flex flex-wrap gap-3">
         {prevHref && (
-          <Button type="button" variant="outline" onClick={() => navigate(prevHref)}>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={saving}
+            onClick={() => navigate(prevHref)}
+          >
             <IconArrowLeft />
             {prevLabel}
           </Button>
@@ -44,7 +49,7 @@ export const ProductPageFooter = ({
             </Button>
           )}
           {nextHref && (
-            <Button type="button" onClick={() => navigate(nextHref)}>
+            <Button type="button" disabled={saving} onClick={() => navigate(nextHref)}>
               {nextLabel}
               <IconArrowRight />
             </Button>

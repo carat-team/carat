@@ -1,16 +1,20 @@
 import { productErrorMessage, productsApi } from '@/api/products';
 import { Container } from '@/components/ui';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FormProvider } from 'react-hook-form';
 import { Redirect, Route, Switch, useLocation, useRoute } from 'wouter';
 import { ProductPageFooter, ProductStepper } from './components';
 import { PRODUCT_STEPS } from './constants';
-import { attributesToForm, formToAttributes } from './form/attributes';
+import { attributesToForm, formToAttributes, photoToForm } from './form/attributes';
+import type { ProductFormValues } from './form/types';
 import { useProductForm } from './form/useProductForm';
 
 export const ProductPage = ({ productId }: { productId?: string }) => {
   const form = useProductForm();
-  const { reset, handleSubmit, formState } = form;
+  const { reset, handleSubmit, formState, setValue } = form;
+  const saving = useRef(false);
+  const savedProductId = useRef(productId);
+  const knownPhotoIds = useRef(new Set<string>());
   const [loading, setLoading] = useState(Boolean(productId));
   const [loadError, setLoadError] = useState('');
   const [saveError, setSaveError] = useState('');
@@ -23,8 +27,15 @@ export const ProductPage = ({ productId }: { productId?: string }) => {
 
     productsApi
       .getProduct(productId, controller.signal)
-      .then(({ attributes }) => {
-        if (!controller.signal.aborted) reset(attributesToForm(attributes));
+      .then(({ id, attributes, photos }) => {
+        if (controller.signal.aborted) return;
+        knownPhotoIds.current = new Set(photos.map((photo) => photo.id));
+        reset(
+          attributesToForm(
+            attributes,
+            photos.map((photo) => photoToForm(id, photo)),
+          ),
+        );
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
@@ -38,18 +49,60 @@ export const ProductPage = ({ productId }: { productId?: string }) => {
     return () => controller.abort();
   }, [productId, reset]);
 
-  const save = handleSubmit(async (values) => {
+  const save = async (values: ProductFormValues) => {
     setSaveError('');
+    if (values.photos.some((photo) => photo.file && !photo.perspective)) {
+      setSaveError('Укажите ракурс для каждого выбранного фото.');
+      navigate('/photos');
+      return;
+    }
+
+    let fallback = 'Не удалось сохранить карточку. Повторите попытку.';
     try {
+      const currentId = savedProductId.current;
       const productData = { attributes: formToAttributes(values) };
-      const product = productId
-        ? await productsApi.updateProduct(productId, productData)
+      const product = currentId
+        ? await productsApi.updateProduct(currentId, productData)
         : await productsApi.createProduct(productData);
+      savedProductId.current = product.id;
+
+      fallback =
+        'Поля карточки сохранены. Не удалось завершить сохранение фотографий. Повторите попытку.';
+      for (const [index, photo] of values.photos.entries()) {
+        if (photo.stored || !photo.file) continue;
+        const added = await productsApi.uploadPhoto(
+          product.id,
+          photo.file,
+          photo.perspective,
+          photo.packageId,
+        );
+        knownPhotoIds.current.add(added.id);
+        setValue(`photos.${index}`, photoToForm(product.id, added));
+      }
+
+      const retainedIds = new Set(values.photos.map((photo) => photo.stored?.id));
+      for (const { id } of product.photos) {
+        if (knownPhotoIds.current.has(id) && !retainedIds.has(id)) {
+          await productsApi.deletePhoto(product.id, id);
+          knownPhotoIds.current.delete(id);
+        }
+      }
+
       navigate(`~/product/${product.id}/saved`);
     } catch (error) {
-      setSaveError(productErrorMessage(error, 'Не удалось сохранить карточку. Повторите попытку.'));
+      setSaveError(productErrorMessage(error, fallback));
     }
-  });
+  };
+
+  const submit = async () => {
+    if (saving.current) return;
+    saving.current = true;
+    try {
+      await handleSubmit(save)();
+    } finally {
+      saving.current = false;
+    }
+  };
 
   if (loading) return <p role="status">Загрузка карточки…</p>;
   if (loadError) return <p role="alert">{loadError}</p>;
@@ -87,7 +140,9 @@ export const ProductPage = ({ productId }: { productId?: string }) => {
               <Route key={id} path={`/${id}`}>
                 <main>
                   <Container>
-                    <Component />
+                    <fieldset disabled={formState.isSubmitting} className="min-w-0">
+                      <Component />
+                    </fieldset>
                   </Container>
                 </main>
               </Route>
@@ -111,7 +166,7 @@ export const ProductPage = ({ productId }: { productId?: string }) => {
             prevLabel={prevStep?.title ?? 'Каталог'}
             nextHref={nextHref}
             nextLabel={nextStep?.title}
-            onSave={index >= 0 ? save : undefined}
+            onSave={index >= 0 ? submit : undefined}
             saving={formState.isSubmitting}
             saveLabel={isLastStep ? 'Сохранить карточку' : 'Сохранить черновик'}
           />
