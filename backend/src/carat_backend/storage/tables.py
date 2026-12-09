@@ -60,6 +60,15 @@ class PhotoRow(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class PhotoDeletionRow(Base):
+    """A committed photo removal that still needs to reach object storage."""
+
+    __tablename__ = "photo_deletions"
+
+    object_key: Mapped[str] = mapped_column(String(255), primary_key=True)
+    retry_after: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+
+
 class CheckRunRow(Base):
     """A snapshot of the card and the results produced by one check run."""
 

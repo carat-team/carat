@@ -191,6 +191,7 @@ def test_users_only_see_and_edit_their_own_cards_while_admins_and_api_key_see_al
         )
         assert client.post(f"/api/products/{foreign_id}/check", headers=bob_headers).status_code == 404
         assert client.get(f"/api/products/{foreign_id}/check/history", headers=bob_headers).status_code == 404
+        assert client.delete(f"/api/products/{foreign_id}", headers=bob_headers).status_code == 404
     assert client.get(photo["url"], headers=bob_headers).status_code == 404
     assert (
         client.delete(f"/api/products/{alice_card['id']}/photos/{photo['id']}", headers=bob_headers).status_code == 404

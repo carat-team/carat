@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Body, Query
+from fastapi import APIRouter, Body, Query, status
 
 from carat_backend.rest.dependencies import ServicesDependency
 from carat_backend.rest.schemas.products import (
@@ -61,3 +61,8 @@ def set_product_owner(
     _admin: AdminUser,
 ) -> ProductOut:
     return ProductOut.from_domain(services.products.set_owner(product_id, body.owner_id))
+
+
+@router.delete("/{product_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_product(product_id: uuid.UUID, services: ServicesDependency, principal: AccessPrincipal) -> None:
+    services.products.delete(product_id, principal.user)
