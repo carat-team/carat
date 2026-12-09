@@ -52,6 +52,7 @@ export const ProductChecksPage = ({ productId }: { productId: string }) => {
   const selectedRun = history?.find(({ id }) => id === selectedId) ?? history?.[0];
   const title = selectedRun?.product.attributes.fullName;
   const results = latestResults ?? selectedRun?.results;
+  const checkedPhotoCount = latestResults ? undefined : selectedRun?.product.photos.length;
 
   return (
     <main className="min-h-0 flex-1 overflow-y-auto">
@@ -64,7 +65,7 @@ export const ProductChecksPage = ({ productId }: { productId: string }) => {
             <h1 className="text-3xl font-semibold">Проверки карточки</h1>
             {title && <p className="text-sm text-slate-500">{title}</p>}
             <Link
-              href={`/product/${productId}/info`}
+              href={`/product/${productId}/registration`}
               className="text-sm text-action hover:underline"
             >
               Открыть карточку
@@ -106,6 +107,19 @@ export const ProductChecksPage = ({ productId }: { productId: string }) => {
                 ))}
               </select>
             </label>
+          )}
+          {checkedPhotoCount !== undefined && (
+            <div className="rounded-md bg-slate-50 p-3 text-sm text-slate-700">
+              <p>Фото на момент проверки: {checkedPhotoCount}</p>
+              {checkedPhotoCount === 0 && (
+                <p className="mt-1">
+                  <Link href={`/product/${productId}/photos`} className="text-action underline">
+                    Добавьте фото
+                  </Link>
+                  , сохраните карточку и запустите проверки заново.
+                </p>
+              )}
+            </div>
           )}
           {results && (
             <CheckResults

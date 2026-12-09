@@ -44,7 +44,7 @@ export interface CheckResult {
 export interface CheckRun {
   id: string;
   checkedAt: string;
-  product: { attributes: Partial<ProductAttributes> };
+  product: { attributes: Partial<ProductAttributes>; photos: Pick<ProductPhotoResponse, 'id'>[] };
   results: CheckResult[];
   resultsByField: Record<string, CheckResult[]>;
 }
