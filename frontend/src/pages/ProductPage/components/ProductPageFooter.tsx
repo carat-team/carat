@@ -8,6 +8,7 @@ type ProductPageFooterProps = {
   nextHref?: string;
   nextLabel?: string;
   onSave?: () => void;
+  onSaveAndCheck?: () => void;
   saving: boolean;
   saveLabel?: string;
 };
@@ -18,6 +19,7 @@ export const ProductPageFooter = ({
   nextHref,
   nextLabel,
   onSave,
+  onSaveAndCheck,
   saving,
   saveLabel,
 }: ProductPageFooterProps) => {
@@ -41,11 +43,16 @@ export const ProductPageFooter = ({
           {onSave && (
             <Button
               type="button"
-              variant={nextHref ? 'outline' : 'primary'}
+              variant={nextHref || onSaveAndCheck ? 'outline' : 'primary'}
               onClick={onSave}
               disabled={saving}
             >
               {saving ? 'Сохранение…' : saveLabel}
+            </Button>
+          )}
+          {onSaveAndCheck && (
+            <Button type="button" disabled={saving} onClick={onSaveAndCheck}>
+              Сохранить и проверить
             </Button>
           )}
           {nextHref && (

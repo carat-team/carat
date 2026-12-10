@@ -49,7 +49,7 @@ export const ProductPage = ({ productId }: { productId?: string }) => {
     return () => controller.abort();
   }, [productId, reset]);
 
-  const save = async (values: ProductFormValues) => {
+  const save = async (values: ProductFormValues, runChecks: boolean) => {
     setSaveError('');
     if (values.photos.some((photo) => photo.file && !photo.perspective)) {
       setSaveError('Укажите ракурс для каждого выбранного фото.');
@@ -88,17 +88,23 @@ export const ProductPage = ({ productId }: { productId?: string }) => {
         }
       }
 
-      navigate(`~/product/${product.id}/saved`);
+      if (runChecks) {
+        fallback = 'Карточка и фотографии сохранены. Не удалось запустить проверки.';
+        await productsApi.runChecks(product.id);
+        navigate(`~/product/${product.id}/checks`);
+      } else {
+        navigate(`~/product/${product.id}/saved`);
+      }
     } catch (error) {
       setSaveError(productErrorMessage(error, fallback));
     }
   };
 
-  const submit = async () => {
+  const submit = async (runChecks = false) => {
     if (saving.current) return;
     saving.current = true;
     try {
-      await handleSubmit(save)();
+      await handleSubmit((values) => save(values, runChecks))();
     } finally {
       saving.current = false;
     }
@@ -166,7 +172,8 @@ export const ProductPage = ({ productId }: { productId?: string }) => {
             prevLabel={prevStep?.title ?? 'Каталог'}
             nextHref={nextHref}
             nextLabel={nextStep?.title}
-            onSave={index >= 0 ? submit : undefined}
+            onSave={index >= 0 ? () => submit() : undefined}
+            onSaveAndCheck={currentStep.id === 'photos' ? () => submit(true) : undefined}
             saving={formState.isSubmitting}
             saveLabel={isLastStep ? 'Сохранить карточку' : 'Сохранить черновик'}
           />
