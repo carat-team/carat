@@ -89,3 +89,20 @@ def test_unknown_product_or_photo_returns_404(client: TestClient) -> None:
     assert upload(client, str(uuid.uuid4())).status_code == 404
     assert client.get(f"/api/products/{product_id}/photos/{uuid.uuid4()}/content").status_code == 404
     assert client.delete(f"/api/products/{product_id}/photos/{uuid.uuid4()}").status_code == 404
+
+
+def test_delete_product_removes_photo_and_check_history(client: TestClient) -> None:
+    product_id = create_product(client)
+    path = f"/api/products/{product_id}"
+    photo_response = upload(client, product_id)
+    assert photo_response.status_code == 201
+    assert client.post(f"{path}/check").status_code == 200
+    assert len(client.get(f"{path}/check/history").json()) == 1
+
+    assert client.delete(path).status_code == 204
+
+    assert client.get(path).status_code == 404
+    assert client.get(photo_response.json()["url"]).status_code == 404
+    assert client.get(f"{path}/check/history").status_code == 404
+    assert client.get("/api/products").json() == []
+    assert client.delete(path).status_code == 404

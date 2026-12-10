@@ -70,6 +70,8 @@ class JwtSettings(BaseSettings):
 
 class PhotoSettings(BaseModel):
     max_size_mb: int = 10
+    cleanup_interval_seconds: int = Field(default=30, gt=0)
+    cleanup_retry_seconds: int = Field(default=300, gt=0)
 
 
 class WeightsSettings(BaseSettings):

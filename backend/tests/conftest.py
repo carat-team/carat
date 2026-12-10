@@ -62,7 +62,7 @@ def jwt_secret() -> str:
 @pytest.fixture
 def client(database_url: str, object_storage_url: str) -> Iterator[TestClient]:
     with create_engine(database_url).begin() as connection:
-        connection.execute(text("TRUNCATE products CASCADE"))
+        connection.execute(text("TRUNCATE products, photo_deletions CASCADE"))
     database = make_url(database_url)
     storage = urlsplit(object_storage_url)
     settings = Settings(
@@ -82,7 +82,7 @@ def client(database_url: str, object_storage_url: str) -> Iterator[TestClient]:
             access_key=storage.username or "",
             secret_key=storage.password or "",
         ),
-        photos=PhotoSettings(max_size_mb=1),
+        photos=PhotoSettings(max_size_mb=1, cleanup_interval_seconds=3600),
     )
     # Every request carries the API key, so the older tests stay as they are; the auth tests take it off
     with TestClient(create_app(settings), headers={"X-API-Key": TEST_API_KEY}) as test_client:

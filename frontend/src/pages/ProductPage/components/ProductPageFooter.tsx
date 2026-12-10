@@ -8,6 +8,7 @@ type ProductPageFooterProps = {
   nextHref?: string;
   nextLabel?: string;
   onSave?: () => void;
+  onSaveAndCheck?: () => void;
   saving: boolean;
   saveLabel?: string;
 };
@@ -18,6 +19,7 @@ export const ProductPageFooter = ({
   nextHref,
   nextLabel,
   onSave,
+  onSaveAndCheck,
   saving,
   saveLabel,
 }: ProductPageFooterProps) => {
@@ -27,7 +29,12 @@ export const ProductPageFooter = ({
     <footer className="mt-auto shrink-0">
       <Container className="flex flex-wrap gap-3">
         {prevHref && (
-          <Button type="button" variant="outline" onClick={() => navigate(prevHref)}>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={saving}
+            onClick={() => navigate(prevHref)}
+          >
             <IconArrowLeft />
             {prevLabel}
           </Button>
@@ -36,15 +43,20 @@ export const ProductPageFooter = ({
           {onSave && (
             <Button
               type="button"
-              variant={nextHref ? 'outline' : 'primary'}
+              variant={nextHref || onSaveAndCheck ? 'outline' : 'primary'}
               onClick={onSave}
               disabled={saving}
             >
               {saving ? 'Сохранение…' : saveLabel}
             </Button>
           )}
+          {onSaveAndCheck && (
+            <Button type="button" disabled={saving} onClick={onSaveAndCheck}>
+              Сохранить и проверить
+            </Button>
+          )}
           {nextHref && (
-            <Button type="button" onClick={() => navigate(nextHref)}>
+            <Button type="button" disabled={saving} onClick={() => navigate(nextHref)}>
               {nextLabel}
               <IconArrowRight />
             </Button>

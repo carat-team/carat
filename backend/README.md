@@ -78,6 +78,18 @@ check result format and the 422 validation error. Agree changes with the fronten
 
 ## Database and migrations
 
+### Photo removal (Taiga #109)
+
+Card and photo DELETE operations commit the database record removal and write the affected object keys to
+`photo_deletions` in the same transaction. The existing backend process attempts up to 20 queued deletions per
+cycle. `photos.cleanup_interval_seconds` defaults to 30. A storage failure postpones the job for
+`photos.cleanup_retry_seconds` (default 300), with a log entry that omits the object key and card contents.
+S3 deletion is safe to retry when an earlier attempt already removed the object.
+
+If a stored photo is already missing, its content endpoint returns 404. A card check returns 409 and saves no
+partial result. A new migration adds only the queue table. Apply it before rolling out the backend change.
+Before removing the queue table in a rollback, finish pending jobs. Cleanup acts on queued keys only.
+
 Cards use an EAV layout: `products` holds one row per card (id, status, timestamps), `product_attributes` one row
 per filled attribute (`attribute_key` is the API field name, `value_json` its JSON value), and `product_photos`
 the photo metadata. A new card attribute needs no migration, only a field in `rest/schemas/products.py`.

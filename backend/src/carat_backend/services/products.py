@@ -7,6 +7,7 @@ from carat_backend.domain.models import Product
 from carat_backend.storage.database import SessionFactory
 from carat_backend.storage.repositories.products import ProductRepository
 from carat_backend.storage.repositories.users import UserRepository
+from carat_backend.storage.tables import PhotoDeletionRow
 
 # Perfumery only: the TN VED group is filled in automatically (CARAT_MVP, sheet 01)
 DEFAULT_ATTRIBUTES: dict[str, Any] = {"tnVedCode": "3303"}
@@ -15,6 +16,13 @@ DEFAULT_ATTRIBUTES: dict[str, Any] = {"tnVedCode": "3303"}
 class ProductService:
     def __init__(self, session_factory: SessionFactory) -> None:
         self._session_factory = session_factory
+
+    def delete(self, product_id: uuid.UUID, actor: User | None = None) -> None:
+        with self._session_factory.begin() as session:
+            photo_keys = ProductRepository(session).delete(product_id, visible_owner_id(actor))
+            if photo_keys is None:
+                raise NotFoundError(f"Product {product_id} not found")
+            session.add_all(PhotoDeletionRow(object_key=key) for key in photo_keys)
 
     def list(self, actor: User | None = None, *, owner_id: uuid.UUID | None = None) -> list[Product]:
         visible = visible_owner_id(actor)
