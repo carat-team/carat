@@ -1,32 +1,18 @@
-import { productsApi } from '@/api/products';
 import { Button, Card, Container } from '@/components/ui';
 import { IconCheck } from '@tabler/icons-react';
-import { useEffect, useState } from 'react';
+import { useHistoryState } from 'wouter/use-browser-location';
 import { useLocation } from 'wouter';
 
 export const DraftSavedPage = ({ productId }: { productId?: string }) => {
   const [, navigate] = useLocation();
-  const [product, setProduct] = useState<{ id: string; name: string }>();
-
-  useEffect(() => {
-    if (!productId) return;
-
-    const controller = new AbortController();
-    productsApi
-      .getProduct(productId, controller.signal)
-      .then(({ attributes }) => {
-        if (!controller.signal.aborted) {
-          setProduct({ id: productId, name: attributes.fullName?.trim() || 'Без наименования' });
-        }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          setProduct({ id: productId, name: 'Не удалось загрузить наименование' });
-        }
-      });
-
-    return () => controller.abort();
-  }, [productId]);
+  const state = useHistoryState<unknown>();
+  const productName =
+    state &&
+    typeof state === 'object' &&
+    'draftProductName' in state &&
+    typeof state.draftProductName === 'string'
+      ? state.draftProductName || 'Без наименования'
+      : 'Наименование недоступно';
 
   return (
     <Container as="main" className="max-w-4xl py-8">
@@ -45,9 +31,7 @@ export const DraftSavedPage = ({ productId }: { productId?: string }) => {
           <dl className="flex flex-wrap justify-between gap-5 rounded-lg bg-slate-50 p-5 text-sm">
             <div className="min-w-0 flex-1">
               <dt className="mb-2 text-2xs font-medium text-slate-500 uppercase">Товар</dt>
-              <dd className="font-medium wrap-break-word" aria-live="polite">
-                {product?.id === productId ? product.name : 'Загрузка…'}
-              </dd>
+              <dd className="font-medium wrap-break-word">{productName}</dd>
             </div>
             <div className="sm:w-24">
               <dt className="mb-2 text-2xs font-medium text-slate-500 uppercase">Статус</dt>

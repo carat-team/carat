@@ -45,7 +45,9 @@ export const ProductPage = ({ productId }: { productId?: string }) => {
       const product = productId
         ? await productsApi.updateProduct(productId, productData)
         : await productsApi.createProduct(productData);
-      navigate(`~/product/${product.id}/saved`);
+      navigate(`~/product/${product.id}/saved`, {
+        state: { draftProductName: productData.attributes.fullName ?? '' },
+      });
     } catch (error) {
       setSaveError(productErrorMessage(error, 'Не удалось сохранить карточку. Повторите попытку.'));
     }
