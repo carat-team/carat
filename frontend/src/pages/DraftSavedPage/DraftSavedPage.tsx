@@ -3,7 +3,11 @@ import { IconCheck } from '@tabler/icons-react';
 import { useHistoryState } from 'wouter/use-browser-location';
 import { useLocation } from 'wouter';
 
-export const DraftSavedPage = ({ productId }: { productId?: string }) => {
+type DraftSavedPageProps = {
+  productId?: string;
+};
+
+export const DraftSavedPage = ({ productId }: DraftSavedPageProps) => {
   const [, navigate] = useLocation();
   const state = useHistoryState<unknown>();
   const productName =
