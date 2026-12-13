@@ -1,0 +1,238 @@
+{
+  "task": "field_limits",
+  "requirement": "R8",
+  "implemented": false,
+  "scope": "Maximum lengths of all six bounded text fields in supplied Attributes Model.xlsx",
+  "policy": "partial_R8_length_only",
+  "model": "ExtraTrees_raw_augmented",
+  "selection": "Best validation F1; threshold chosen on validation only; test never selects a model",
+  "threshold": 0.37499999999999994,
+  "train_n": 2400,
+  "available_training_pool_n": 2400,
+  "clean_train_n": 1200,
+  "validation_n": 800,
+  "candidates": [
+    {
+      "name": "ExtraTrees_clean_training",
+      "threshold": 0.49999999999999994,
+      "validation_f1": 0.9423558897243107,
+      "training_seconds": 0.6857029000093462,
+      "training_rows": 1200
+    },
+    {
+      "name": "ExtraTrees_raw_augmented",
+      "threshold": 0.37499999999999994,
+      "validation_f1": 0.9437652811735942,
+      "training_seconds": 1.1676537000021199,
+      "training_rows": 2400
+    }
+  ],
+  "model_bytes": 2123837,
+  "sha256": "98b05ed106beb8fd1b4323c783c569ee1fed67fa92f28e229527eba920735b28",
+  "splits": {
+    "test": {
+      "model": {
+        "n": 1000,
+        "positives": 500,
+        "precision": 0.9384615384615385,
+        "recall": 0.976,
+        "f1": 0.9568627450980393,
+        "balanced_accuracy": 0.956,
+        "confusion_tn_fp_fn_tp": [
+          468,
+          32,
+          12,
+          488
+        ],
+        "roc_auc": 0.99128,
+        "pr_auc": 0.9912981196053111,
+        "group_bootstrap_95ci": {
+          "precision": [
+            0.9200331372007562,
+            0.9572459086993971
+          ],
+          "recall": [
+            0.964,
+            0.98905
+          ],
+          "f1": [
+            0.9449418048469388,
+            0.9685715057685552
+          ]
+        }
+      },
+      "algorithm": null,
+      "ablation": {
+        "ExtraTrees_clean_training": {
+          "n": 1000,
+          "positives": 500,
+          "precision": 0.9648760330578512,
+          "recall": 0.934,
+          "f1": 0.9491869918699187,
+          "balanced_accuracy": 0.95,
+          "confusion_tn_fp_fn_tp": [
+            483,
+            17,
+            33,
+            467
+          ],
+          "roc_auc": 0.9924200000000001,
+          "pr_auc": 0.9921285978644697
+        },
+        "ExtraTrees_raw_augmented": {
+          "n": 1000,
+          "positives": 500,
+          "precision": 0.9384615384615385,
+          "recall": 0.976,
+          "f1": 0.9568627450980393,
+          "balanced_accuracy": 0.956,
+          "confusion_tn_fp_fn_tp": [
+            468,
+            32,
+            12,
+            488
+          ],
+          "roc_auc": 0.99128,
+          "pr_auc": 0.9912981196053111
+        }
+      }
+    },
+    "test_raw": {
+      "model": {
+        "n": 1000,
+        "positives": 500,
+        "precision": 0.9384615384615385,
+        "recall": 0.976,
+        "f1": 0.9568627450980393,
+        "balanced_accuracy": 0.956,
+        "confusion_tn_fp_fn_tp": [
+          468,
+          32,
+          12,
+          488
+        ],
+        "roc_auc": 0.99128,
+        "pr_auc": 0.9912981196053111,
+        "group_bootstrap_95ci": {
+          "precision": [
+            0.9200331372007562,
+            0.9572459086993971
+          ],
+          "recall": [
+            0.964,
+            0.98905
+          ],
+          "f1": [
+            0.9449418048469388,
+            0.9685715057685552
+          ]
+        }
+      },
+      "algorithm": null,
+      "ablation": {
+        "ExtraTrees_clean_training": {
+          "n": 1000,
+          "positives": 500,
+          "precision": 0.9648760330578512,
+          "recall": 0.934,
+          "f1": 0.9491869918699187,
+          "balanced_accuracy": 0.95,
+          "confusion_tn_fp_fn_tp": [
+            483,
+            17,
+            33,
+            467
+          ],
+          "roc_auc": 0.9924200000000001,
+          "pr_auc": 0.9921285978644697
+        },
+        "ExtraTrees_raw_augmented": {
+          "n": 1000,
+          "positives": 500,
+          "precision": 0.9384615384615385,
+          "recall": 0.976,
+          "f1": 0.9568627450980393,
+          "balanced_accuracy": 0.956,
+          "confusion_tn_fp_fn_tp": [
+            468,
+            32,
+            12,
+            488
+          ],
+          "roc_auc": 0.99128,
+          "pr_auc": 0.9912981196053111
+        }
+      }
+    },
+    "challenge": {
+      "model": {
+        "n": 400,
+        "positives": 200,
+        "precision": 0.9223300970873787,
+        "recall": 0.95,
+        "f1": 0.9359605911330049,
+        "balanced_accuracy": 0.935,
+        "confusion_tn_fp_fn_tp": [
+          184,
+          16,
+          10,
+          190
+        ],
+        "roc_auc": 0.9900625,
+        "pr_auc": 0.990131339851755,
+        "group_bootstrap_95ci": {
+          "precision": [
+            0.8883602393316776,
+            0.9542040039366
+          ],
+          "recall": [
+            0.915,
+            0.97
+          ],
+          "f1": [
+            0.9141367672348241,
+            0.9556650246305419
+          ]
+        }
+      },
+      "algorithm": null,
+      "ablation": {
+        "ExtraTrees_clean_training": {
+          "n": 400,
+          "positives": 200,
+          "precision": 0.9533678756476683,
+          "recall": 0.92,
+          "f1": 0.9363867684478372,
+          "balanced_accuracy": 0.9375,
+          "confusion_tn_fp_fn_tp": [
+            191,
+            9,
+            16,
+            184
+          ],
+          "roc_auc": 0.9894000000000001,
+          "pr_auc": 0.9895429738085421
+        },
+        "ExtraTrees_raw_augmented": {
+          "n": 400,
+          "positives": 200,
+          "precision": 0.9223300970873787,
+          "recall": 0.95,
+          "f1": 0.9359605911330049,
+          "balanced_accuracy": 0.935,
+          "confusion_tn_fp_fn_tp": [
+            184,
+            16,
+            10,
+            190
+          ],
+          "roc_auc": 0.9900625,
+          "pr_auc": 0.990131339851755
+        }
+      }
+    }
+  },
+  "retained_model": false,
+  "model_decision": "Remove: exact supplied schema bounds",
+  "status": "historical_rejected_experiment"
+}

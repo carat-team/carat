@@ -1,0 +1,400 @@
+{
+  "task": "brand_value",
+  "requirement": "R4",
+  "implemented": true,
+  "scope": "Configured forbidden placeholders; canonical no-trademark value remains allowed",
+  "policy": "explicit_experiment_config",
+  "model": "ExtraTrees_clean_training",
+  "selection": "Best validation F1; threshold chosen on validation only; test never selects a model",
+  "threshold": 0.49999999999999994,
+  "train_n": 1200,
+  "available_training_pool_n": 2400,
+  "clean_train_n": 1200,
+  "validation_n": 800,
+  "candidates": [
+    {
+      "name": "ExtraTrees_clean_training",
+      "threshold": 0.49999999999999994,
+      "validation_f1": 0.9974937343358395,
+      "training_seconds": 0.5644543999951566,
+      "training_rows": 1200
+    },
+    {
+      "name": "ExtraTrees_raw_augmented",
+      "threshold": 0.49999999999999994,
+      "validation_f1": 0.9974937343358395,
+      "training_seconds": 0.6621784000017215,
+      "training_rows": 2400
+    },
+    {
+      "name": "Char_TFIDF_SGD_plus_numeric",
+      "threshold": 0.49999999999999994,
+      "validation_f1": 0.9974937343358395,
+      "training_seconds": 3.816595900003449,
+      "training_rows": 2400
+    }
+  ],
+  "model_bytes": 640309,
+  "sha256": "03535ad3e6312dea730075d3abeee7dcb23a63b8290a377f6392a7cd5d34369e",
+  "splits": {
+    "test": {
+      "model": {
+        "n": 1000,
+        "positives": 500,
+        "precision": 1.0,
+        "recall": 0.992,
+        "f1": 0.9959839357429718,
+        "balanced_accuracy": 0.996,
+        "confusion_tn_fp_fn_tp": [
+          500,
+          0,
+          4,
+          496
+        ],
+        "roc_auc": 0.998416,
+        "pr_auc": 0.9986753179564951,
+        "group_bootstrap_95ci": {
+          "precision": [
+            1.0,
+            1.0
+          ],
+          "recall": [
+            0.98295,
+            0.998
+          ],
+          "f1": [
+            0.9914014436379024,
+            0.998998998998999
+          ]
+        },
+        "delta_f1_vs_algorithm_warning_policy": -0.004016064257028162
+      },
+      "algorithm": {
+        "status_counts": {
+          "PASS": 500,
+          "WARNING": 500
+        },
+        "decided_coverage": 1.0,
+        "seconds": 0.027141200000187382,
+        "warning_detection_on_all": {
+          "n": 1000,
+          "positives": 500,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "balanced_accuracy": 1.0,
+          "confusion_tn_fp_fn_tp": [
+            500,
+            0,
+            0,
+            500
+          ]
+        },
+        "decided_only": {
+          "n": 1000,
+          "positives": 500,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "balanced_accuracy": 1.0,
+          "confusion_tn_fp_fn_tp": [
+            500,
+            0,
+            0,
+            500
+          ]
+        }
+      },
+      "ablation": {
+        "ExtraTrees_clean_training": {
+          "n": 1000,
+          "positives": 500,
+          "precision": 1.0,
+          "recall": 0.992,
+          "f1": 0.9959839357429718,
+          "balanced_accuracy": 0.996,
+          "confusion_tn_fp_fn_tp": [
+            500,
+            0,
+            4,
+            496
+          ],
+          "roc_auc": 0.998416,
+          "pr_auc": 0.9986753179564951
+        },
+        "ExtraTrees_raw_augmented": {
+          "n": 1000,
+          "positives": 500,
+          "precision": 1.0,
+          "recall": 0.992,
+          "f1": 0.9959839357429718,
+          "balanced_accuracy": 0.996,
+          "confusion_tn_fp_fn_tp": [
+            500,
+            0,
+            4,
+            496
+          ],
+          "roc_auc": 0.998266,
+          "pr_auc": 0.9985701643593274
+        },
+        "Char_TFIDF_SGD_plus_numeric": {
+          "n": 1000,
+          "positives": 500,
+          "precision": 1.0,
+          "recall": 0.992,
+          "f1": 0.9959839357429718,
+          "balanced_accuracy": 0.996,
+          "confusion_tn_fp_fn_tp": [
+            500,
+            0,
+            4,
+            496
+          ],
+          "roc_auc": 0.9998520000000001,
+          "pr_auc": 0.9998616716417911
+        }
+      }
+    },
+    "test_raw": {
+      "model": {
+        "n": 1000,
+        "positives": 500,
+        "precision": 0.9631067961165048,
+        "recall": 0.992,
+        "f1": 0.9773399014778326,
+        "balanced_accuracy": 0.977,
+        "confusion_tn_fp_fn_tp": [
+          481,
+          19,
+          4,
+          496
+        ],
+        "roc_auc": 0.998076,
+        "pr_auc": 0.9984185085891389,
+        "group_bootstrap_95ci": {
+          "precision": [
+            0.9444329859072226,
+            0.9783058028072578
+          ],
+          "recall": [
+            0.98295,
+            0.998
+          ],
+          "f1": [
+            0.9667627622003424,
+            0.9861386138613861
+          ]
+        },
+        "delta_f1_vs_algorithm_warning_policy": -0.022660098522167438
+      },
+      "algorithm": {
+        "status_counts": {
+          "PASS": 500,
+          "WARNING": 500
+        },
+        "decided_coverage": 1.0,
+        "seconds": 0.02107380000234116,
+        "warning_detection_on_all": {
+          "n": 1000,
+          "positives": 500,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "balanced_accuracy": 1.0,
+          "confusion_tn_fp_fn_tp": [
+            500,
+            0,
+            0,
+            500
+          ]
+        },
+        "decided_only": {
+          "n": 1000,
+          "positives": 500,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "balanced_accuracy": 1.0,
+          "confusion_tn_fp_fn_tp": [
+            500,
+            0,
+            0,
+            500
+          ]
+        }
+      },
+      "ablation": {
+        "ExtraTrees_clean_training": {
+          "n": 1000,
+          "positives": 500,
+          "precision": 0.9631067961165048,
+          "recall": 0.992,
+          "f1": 0.9773399014778326,
+          "balanced_accuracy": 0.977,
+          "confusion_tn_fp_fn_tp": [
+            481,
+            19,
+            4,
+            496
+          ],
+          "roc_auc": 0.998076,
+          "pr_auc": 0.9984185085891389
+        },
+        "ExtraTrees_raw_augmented": {
+          "n": 1000,
+          "positives": 500,
+          "precision": 0.9631067961165048,
+          "recall": 0.992,
+          "f1": 0.9773399014778326,
+          "balanced_accuracy": 0.977,
+          "confusion_tn_fp_fn_tp": [
+            481,
+            19,
+            4,
+            496
+          ],
+          "roc_auc": 0.998068,
+          "pr_auc": 0.9984402183361599
+        },
+        "Char_TFIDF_SGD_plus_numeric": {
+          "n": 1000,
+          "positives": 500,
+          "precision": 0.9631782945736435,
+          "recall": 0.994,
+          "f1": 0.9783464566929134,
+          "balanced_accuracy": 0.978,
+          "confusion_tn_fp_fn_tp": [
+            481,
+            19,
+            3,
+            497
+          ],
+          "roc_auc": 0.9916879999999999,
+          "pr_auc": 0.990265738433239
+        }
+      }
+    },
+    "challenge": {
+      "model": {
+        "n": 400,
+        "positives": 200,
+        "precision": 1.0,
+        "recall": 0.99,
+        "f1": 0.9949748743718593,
+        "balanced_accuracy": 0.995,
+        "confusion_tn_fp_fn_tp": [
+          200,
+          0,
+          2,
+          198
+        ],
+        "roc_auc": 0.9977499999999999,
+        "pr_auc": 0.9981618975903614,
+        "group_bootstrap_95ci": {
+          "precision": [
+            1.0,
+            1.0
+          ],
+          "recall": [
+            0.975,
+            1.0
+          ],
+          "f1": [
+            0.9873417721518988,
+            1.0
+          ]
+        },
+        "delta_f1_vs_algorithm_warning_policy": 0.9949748743718593
+      },
+      "algorithm": {
+        "status_counts": {
+          "PASS": 400
+        },
+        "decided_coverage": 1.0,
+        "seconds": 0.0071644000126980245,
+        "warning_detection_on_all": {
+          "n": 400,
+          "positives": 200,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "balanced_accuracy": 0.5,
+          "confusion_tn_fp_fn_tp": [
+            200,
+            0,
+            200,
+            0
+          ]
+        },
+        "decided_only": {
+          "n": 400,
+          "positives": 200,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "balanced_accuracy": 0.5,
+          "confusion_tn_fp_fn_tp": [
+            200,
+            0,
+            200,
+            0
+          ]
+        }
+      },
+      "ablation": {
+        "ExtraTrees_clean_training": {
+          "n": 400,
+          "positives": 200,
+          "precision": 1.0,
+          "recall": 0.99,
+          "f1": 0.9949748743718593,
+          "balanced_accuracy": 0.995,
+          "confusion_tn_fp_fn_tp": [
+            200,
+            0,
+            2,
+            198
+          ],
+          "roc_auc": 0.9977499999999999,
+          "pr_auc": 0.9981618975903614
+        },
+        "ExtraTrees_raw_augmented": {
+          "n": 400,
+          "positives": 200,
+          "precision": 1.0,
+          "recall": 0.99,
+          "f1": 0.9949748743718593,
+          "balanced_accuracy": 0.995,
+          "confusion_tn_fp_fn_tp": [
+            200,
+            0,
+            2,
+            198
+          ],
+          "roc_auc": 0.99765,
+          "pr_auc": 0.9980956339929539
+        },
+        "Char_TFIDF_SGD_plus_numeric": {
+          "n": 400,
+          "positives": 200,
+          "precision": 1.0,
+          "recall": 0.99,
+          "f1": 0.9949748743718593,
+          "balanced_accuracy": 0.995,
+          "confusion_tn_fp_fn_tp": [
+            200,
+            0,
+            2,
+            198
+          ],
+          "roc_auc": 0.99935,
+          "pr_auc": 0.9994194444444444
+        }
+      }
+    }
+  },
+  "retained_model": false,
+  "model_decision": "Remove: configured list, normalization and conservative fuzzy matching suffice",
+  "status": "historical_rejected_experiment"
+}

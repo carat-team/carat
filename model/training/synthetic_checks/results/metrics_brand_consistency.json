@@ -1,0 +1,292 @@
+{
+  "task": "brand_consistency",
+  "requirement": "R2",
+  "implemented": false,
+  "scope": "Declared trademark versus controlled brand token in name",
+  "policy": "controlled_synthetic",
+  "model": "ExtraTrees_clean_training",
+  "selection": "Best validation F1; threshold chosen on validation only; test never selects a model",
+  "threshold": 0.65,
+  "train_n": 1200,
+  "available_training_pool_n": 2400,
+  "clean_train_n": 1200,
+  "validation_n": 800,
+  "candidates": [
+    {
+      "name": "ExtraTrees_clean_training",
+      "threshold": 0.65,
+      "validation_f1": 1.0,
+      "training_seconds": 0.7494250000017928,
+      "training_rows": 1200
+    },
+    {
+      "name": "ExtraTrees_raw_augmented",
+      "threshold": 0.49999999999999994,
+      "validation_f1": 1.0,
+      "training_seconds": 0.7847551000013482,
+      "training_rows": 2400
+    },
+    {
+      "name": "Char_TFIDF_SGD_plus_numeric",
+      "threshold": 0.49999999999999994,
+      "validation_f1": 1.0,
+      "training_seconds": 6.296714700001758,
+      "training_rows": 2400
+    }
+  ],
+  "model_bytes": 254877,
+  "sha256": "f2e99c55d38f4614c6899d154a7bc2c0ff9e9e58b6da689fa4db9c7c4e30a9c4",
+  "splits": {
+    "test": {
+      "model": {
+        "n": 1000,
+        "positives": 500,
+        "precision": 1.0,
+        "recall": 0.996,
+        "f1": 0.9979959919839679,
+        "balanced_accuracy": 0.998,
+        "confusion_tn_fp_fn_tp": [
+          500,
+          0,
+          2,
+          498
+        ],
+        "roc_auc": 0.999448,
+        "pr_auc": 0.9995389236483287,
+        "group_bootstrap_95ci": {
+          "precision": [
+            1.0,
+            1.0
+          ],
+          "recall": [
+            0.99,
+            1.0
+          ],
+          "f1": [
+            0.9949748743718593,
+            1.0
+          ]
+        }
+      },
+      "algorithm": null,
+      "ablation": {
+        "ExtraTrees_clean_training": {
+          "n": 1000,
+          "positives": 500,
+          "precision": 1.0,
+          "recall": 0.996,
+          "f1": 0.9979959919839679,
+          "balanced_accuracy": 0.998,
+          "confusion_tn_fp_fn_tp": [
+            500,
+            0,
+            2,
+            498
+          ],
+          "roc_auc": 0.999448,
+          "pr_auc": 0.9995389236483287
+        },
+        "ExtraTrees_raw_augmented": {
+          "n": 1000,
+          "positives": 500,
+          "precision": 1.0,
+          "recall": 0.996,
+          "f1": 0.9979959919839679,
+          "balanced_accuracy": 0.998,
+          "confusion_tn_fp_fn_tp": [
+            500,
+            0,
+            2,
+            498
+          ],
+          "roc_auc": 0.998884,
+          "pr_auc": 0.999206026320013
+        },
+        "Char_TFIDF_SGD_plus_numeric": {
+          "n": 1000,
+          "positives": 500,
+          "precision": 1.0,
+          "recall": 0.996,
+          "f1": 0.9979959919839679,
+          "balanced_accuracy": 0.998,
+          "confusion_tn_fp_fn_tp": [
+            500,
+            0,
+            2,
+            498
+          ],
+          "roc_auc": 0.997008,
+          "pr_auc": 0.9983097734011013
+        }
+      }
+    },
+    "test_raw": {
+      "model": {
+        "n": 1000,
+        "positives": 500,
+        "precision": 0.9596928982725528,
+        "recall": 1.0,
+        "f1": 0.9794319294809011,
+        "balanced_accuracy": 0.979,
+        "confusion_tn_fp_fn_tp": [
+          479,
+          21,
+          0,
+          500
+        ],
+        "roc_auc": 0.998712,
+        "pr_auc": 0.9987387216309024,
+        "group_bootstrap_95ci": {
+          "precision": [
+            0.9416195856873822,
+            0.9746588693957114
+          ],
+          "recall": [
+            1.0,
+            1.0
+          ],
+          "f1": [
+            0.9699321047526673,
+            0.9871668311944719
+          ]
+        }
+      },
+      "algorithm": null,
+      "ablation": {
+        "ExtraTrees_clean_training": {
+          "n": 1000,
+          "positives": 500,
+          "precision": 0.9596928982725528,
+          "recall": 1.0,
+          "f1": 0.9794319294809011,
+          "balanced_accuracy": 0.979,
+          "confusion_tn_fp_fn_tp": [
+            479,
+            21,
+            0,
+            500
+          ],
+          "roc_auc": 0.998712,
+          "pr_auc": 0.9987387216309024
+        },
+        "ExtraTrees_raw_augmented": {
+          "n": 1000,
+          "positives": 500,
+          "precision": 0.9596928982725528,
+          "recall": 1.0,
+          "f1": 0.9794319294809011,
+          "balanced_accuracy": 0.979,
+          "confusion_tn_fp_fn_tp": [
+            479,
+            21,
+            0,
+            500
+          ],
+          "roc_auc": 0.9989359999999999,
+          "pr_auc": 0.9989518781989315
+        },
+        "Char_TFIDF_SGD_plus_numeric": {
+          "n": 1000,
+          "positives": 500,
+          "precision": 0.9596928982725528,
+          "recall": 1.0,
+          "f1": 0.9794319294809011,
+          "balanced_accuracy": 0.979,
+          "confusion_tn_fp_fn_tp": [
+            479,
+            21,
+            0,
+            500
+          ],
+          "roc_auc": 0.998548,
+          "pr_auc": 0.9985345984127186
+        }
+      }
+    },
+    "challenge": {
+      "model": {
+        "n": 400,
+        "positives": 200,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "balanced_accuracy": 1.0,
+        "confusion_tn_fp_fn_tp": [
+          200,
+          0,
+          0,
+          200
+        ],
+        "roc_auc": 1.0,
+        "pr_auc": 1.0,
+        "group_bootstrap_95ci": {
+          "precision": [
+            1.0,
+            1.0
+          ],
+          "recall": [
+            1.0,
+            1.0
+          ],
+          "f1": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "algorithm": null,
+      "ablation": {
+        "ExtraTrees_clean_training": {
+          "n": 400,
+          "positives": 200,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "balanced_accuracy": 1.0,
+          "confusion_tn_fp_fn_tp": [
+            200,
+            0,
+            0,
+            200
+          ],
+          "roc_auc": 1.0,
+          "pr_auc": 1.0
+        },
+        "ExtraTrees_raw_augmented": {
+          "n": 400,
+          "positives": 200,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "balanced_accuracy": 1.0,
+          "confusion_tn_fp_fn_tp": [
+            200,
+            0,
+            0,
+            200
+          ],
+          "roc_auc": 1.0,
+          "pr_auc": 1.0
+        },
+        "Char_TFIDF_SGD_plus_numeric": {
+          "n": 400,
+          "positives": 200,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "balanced_accuracy": 1.0,
+          "confusion_tn_fp_fn_tp": [
+            200,
+            0,
+            0,
+            200
+          ],
+          "roc_auc": 1.0,
+          "pr_auc": 1.0
+        }
+      }
+    }
+  },
+  "retained_model": true,
+  "model_decision": "Retain for alias/transliteration research; no comparison against an implemented check yet"
+}

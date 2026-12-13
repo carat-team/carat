@@ -1,0 +1,37 @@
+{
+  "case_rows": 44800,
+  "unique_case_ids": 44800,
+  "source_groups": 1500,
+  "source_group_role_overlap": 0,
+  "scope": "text_and_attributes_only",
+  "by_split": {
+    "train": 9600,
+    "validation": 3200,
+    "test": 8000,
+    "challenge": 3200,
+    "train_raw": 9600,
+    "validation_raw": 3200,
+    "test_raw": 8000
+  },
+  "by_task": {
+    "gtin_format": 5600,
+    "brand_value": 5600,
+    "perfumery_type": 5600,
+    "volume_vs_name": 5600,
+    "name_composition": 5600,
+    "brand_consistency": 5600,
+    "tnved_type": 5600,
+    "field_limits": 5600
+  },
+  "cases_sha256": "1aef42c5016d836fae8cb8b9bcd4f6409f8eae6011a46f06b2ef6a9f16b9fd93",
+  "retained_models": [
+    "brand_consistency",
+    "perfumery_type",
+    "volume_vs_name"
+  ],
+  "limits": [
+    "TNVED/type covers only the two explicitly named dictionary pairs, not all perfume types",
+    "R8 covers length constraints only",
+    "Templated semantic patterns can repeat across groups; independent real-data validation remains necessary"
+  ]
+}

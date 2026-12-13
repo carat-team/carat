@@ -1,0 +1,96 @@
+{
+  "version": 5,
+  "positive_label": "a controlled inconsistency / defect (1)",
+  "input_fields": [
+    "attributes"
+  ],
+  "forbidden_model_inputs": [
+    "label",
+    "expected_status",
+    "mutation",
+    "case_id",
+    "split",
+    "source_group",
+    "source_created_at",
+    "policy"
+  ],
+  "splits": {
+    "train": 600,
+    "validation": 200,
+    "test": 500,
+    "challenge": 200
+  },
+  "rows": 44800,
+  "seed": 42,
+  "actual_split_rows": {
+    "train": 9600,
+    "validation": 3200,
+    "test": 8000,
+    "challenge": 3200,
+    "train_raw": 9600,
+    "validation_raw": 3200,
+    "test_raw": 8000
+  },
+  "counterfactual_controls": "Brand, type and volume shuffles preserve attribute marginals across labels",
+  "raw_variants": "Text-only train_raw/validation_raw/test_raw preserve the source group and independent binary label",
+  "source_groups_disjoint": true,
+  "scope": "Text and structured attributes only",
+  "tasks": [
+    {
+      "check_id": "gtin_format",
+      "requirement": "R8",
+      "implemented": true,
+      "scope": "GTIN length/ASCII/checksum",
+      "policy": "controlled_synthetic"
+    },
+    {
+      "check_id": "brand_value",
+      "requirement": "R4",
+      "implemented": true,
+      "scope": "Configured forbidden placeholders; canonical no-trademark value remains allowed",
+      "policy": "explicit_experiment_config"
+    },
+    {
+      "check_id": "perfumery_type",
+      "requirement": "R3",
+      "implemented": true,
+      "scope": "Declared perfume type versus explicit name type",
+      "policy": "controlled_synthetic"
+    },
+    {
+      "check_id": "volume_vs_name",
+      "requirement": "R5",
+      "implemented": true,
+      "scope": "Declared volume versus a single controlled name volume",
+      "policy": "controlled_synthetic"
+    },
+    {
+      "check_id": "name_composition",
+      "requirement": "R6",
+      "implemented": true,
+      "scope": "One-word or type-only product names",
+      "policy": "controlled_synthetic"
+    },
+    {
+      "check_id": "brand_consistency",
+      "requirement": "R2",
+      "implemented": false,
+      "scope": "Declared trademark versus controlled brand token in name",
+      "policy": "controlled_synthetic"
+    },
+    {
+      "check_id": "tnved_type",
+      "requirement": "R7",
+      "implemented": false,
+      "scope": "Only type/code pairs explicitly named in the supplied attribute-model dictionary",
+      "policy": "source_named_type_pairs_only"
+    },
+    {
+      "check_id": "field_limits",
+      "requirement": "R8",
+      "implemented": false,
+      "scope": "Maximum lengths of all six bounded text fields in supplied Attributes Model.xlsx",
+      "policy": "partial_R8_length_only"
+    }
+  ]
+}

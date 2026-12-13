@@ -1,0 +1,21 @@
+{
+  "python": "3.12.5",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "numpy": "2.5.5",
+  "sklearn": "1.10.0",
+  "seed": 42,
+  "stage": "train",
+  "tasks": "all",
+  "git_base_commit": "308bde5df4d2b8d4c3a243ffb5410f49ff9bc635",
+  "elapsed_seconds": 98.49612890000571,
+  "sample_counts": {
+    "train": 9600,
+    "validation": 3200,
+    "test": 8000,
+    "challenge": 3200,
+    "train_raw": 9600,
+    "validation_raw": 3200,
+    "test_raw": 8000
+  },
+  "limits": "Synthetic research baselines only; no models deployed or production thresholds changed"
+}
