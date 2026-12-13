@@ -26,7 +26,7 @@ export type ProductVolumeUnit = 'л' | 'мл' | 'г';
 export type ProductStandardNumber = 'ТР ТС 009/2011' | 'ТР ТС 029/2012' | 'ТР ТС 005/2011';
 
 export interface ProductVolume {
-  value: number;
+  value: number | null;
   unit: ProductVolumeUnit;
 }
 
@@ -55,13 +55,11 @@ export interface Product {
 }
 
 export interface ProductListItem {
-  gtin: string;
-  createdAt: string;
-  photoUrl?: string;
-  fullName: string;
-  category: string;
-  packagesCount: number;
-  brand?: string;
-  state: ProductState;
+  id: string;
+  name: string | null;
   status: CardStatus;
+  gtin: string | null;
+  brand: string | null;
+  createdAt: string;
+  photoUrl: string | null;
 }

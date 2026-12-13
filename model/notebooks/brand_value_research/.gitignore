@@ -1,0 +1,5 @@
+outputs/
+*.csv
+*.xlsx
+*.zip
+.ipynb_checkpoints/

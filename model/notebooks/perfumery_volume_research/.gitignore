@@ -1,0 +1,4 @@
+outputs/
+*.csv
+*.xlsx
+__pycache__/

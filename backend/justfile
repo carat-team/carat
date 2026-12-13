@@ -37,6 +37,10 @@ check: lock-check lint typecheck test
 migrate:
     uv run alembic upgrade head
 
+# Create an administrator; the password is asked on the terminal. For a pipe: `just backend create-admin <email> --password-stdin`
+create-admin email *args:
+    uv run python -m carat_backend.scripts.create_admin {{email}} {{args}}
+
 # Generate a migration, then READ it before committing
 migrate-new message:
     uv run alembic revision --autogenerate -m "{{message}}"

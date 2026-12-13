@@ -7,7 +7,8 @@ type ProductPageFooterProps = {
   prevLabel?: string;
   nextHref?: string;
   nextLabel?: string;
-  saveHref?: string;
+  onSave?: () => void;
+  saving: boolean;
   saveLabel?: string;
 };
 
@@ -16,7 +17,8 @@ export const ProductPageFooter = ({
   prevLabel,
   nextHref,
   nextLabel,
-  saveHref,
+  onSave,
+  saving,
   saveLabel,
 }: ProductPageFooterProps) => {
   const [, navigate] = useLocation();
@@ -31,13 +33,14 @@ export const ProductPageFooter = ({
           </Button>
         )}
         <div className="ml-auto flex flex-wrap gap-3">
-          {saveHref && (
+          {onSave && (
             <Button
               type="button"
               variant={nextHref ? 'outline' : 'primary'}
-              onClick={() => navigate(saveHref)}
+              onClick={onSave}
+              disabled={saving}
             >
-              {saveLabel}
+              {saving ? 'Сохранение…' : saveLabel}
             </Button>
           )}
           {nextHref && (

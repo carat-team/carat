@@ -14,6 +14,9 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), babel({ presets: [reactCompilerPreset()] }), tailwindcss()],
     server: {
       port: websitePort,
+      proxy: {
+        '/api': `http://127.0.0.1:${env.BACKEND_PORT || '8080'}`,
+      },
     },
     resolve: {
       alias: {

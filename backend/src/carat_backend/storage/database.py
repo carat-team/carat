@@ -5,4 +5,5 @@ SessionFactory = sessionmaker[Session]
 
 
 def create_session_factory(database_url: URL | str) -> SessionFactory:
-    return sessionmaker(create_engine(database_url, pool_pre_ping=True), expire_on_commit=False)
+    engine = create_engine(database_url, pool_pre_ping=True, hide_parameters=True)
+    return sessionmaker(engine, expire_on_commit=False)

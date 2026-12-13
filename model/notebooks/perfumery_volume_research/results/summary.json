@@ -1,0 +1,632 @@
+{
+  "research_version": 4,
+  "seed": 2716,
+  "source": {
+    "file_name": "ТГ Парфюмерия - Категория Духи (все атрибуты).xlsx",
+    "size_bytes": 6276830,
+    "sha256": "b61beb88700415d53b9159f519eadff852a17b26ec58b4064dc943c9a43a48bd",
+    "rows": 93458,
+    "columns": [
+      "excel_row",
+      "Категория",
+      "Код товара",
+      "Тип карточки",
+      "Дата создания",
+      "Группа ТНВЭД (3959)",
+      "Код ТНВЭД (13933)",
+      "Полное наименование товара (2478)",
+      "Тип парфюмерии (1034)",
+      "Тип упаковки (2710)",
+      "Материал упаковки (2713)",
+      "Заявленный объем (2716)",
+      "Тип (2716)",
+      "Номер технического регламента (13836)",
+      "Товарный знак (2504)"
+    ]
+  },
+  "methods": [
+    "baseline",
+    "current",
+    "conservative"
+  ],
+  "data_audit": [
+    {
+      "metric": "rows",
+      "count": 93458
+    },
+    {
+      "metric": "unique_product_codes",
+      "count": 87782
+    },
+    {
+      "metric": "duplicate_rows_by_inputs",
+      "count": 25620
+    },
+    {
+      "metric": "has_name",
+      "count": 88937
+    },
+    {
+      "metric": "has_declared_value",
+      "count": 88849
+    },
+    {
+      "metric": "has_declared_unit",
+      "count": 88849
+    },
+    {
+      "metric": "has_ml_cyrillic",
+      "count": 64927
+    },
+    {
+      "metric": "has_ml_latin",
+      "count": 6673
+    },
+    {
+      "metric": "has_l_cyrillic",
+      "count": 3
+    },
+    {
+      "metric": "has_l_latin",
+      "count": 111
+    },
+    {
+      "metric": "has_decimal_comma",
+      "count": 867
+    },
+    {
+      "metric": "has_decimal_point",
+      "count": 1130
+    },
+    {
+      "metric": "has_set_marker",
+      "count": 470
+    },
+    {
+      "metric": "has_multiple_amounts",
+      "count": 322
+    },
+    {
+      "metric": "has_mass",
+      "count": 54
+    },
+    {
+      "metric": "has_number_without_supported_amount",
+      "count": 6060
+    },
+    {
+      "metric": "invalid_declared",
+      "count": 5119
+    }
+  ],
+  "coverage": [
+    {
+      "method": "baseline",
+      "rows": 93458,
+      "automatic_decisions": 70785,
+      "automatic_share": 0.7573990455605727,
+      "manual_review": 897,
+      "manual_review_share": 0.009597894241263455,
+      "not_checked": 21776,
+      "not_checked_share": 0.23300306019816389,
+      "warnings": 158,
+      "passes": 70627
+    },
+    {
+      "method": "current",
+      "rows": 93458,
+      "automatic_decisions": 71030,
+      "automatic_share": 0.7600205439876736,
+      "manual_review": 2918,
+      "manual_review_share": 0.03122258126645124,
+      "not_checked": 19510,
+      "not_checked_share": 0.20875687474587515,
+      "warnings": 138,
+      "passes": 70892
+    },
+    {
+      "method": "conservative",
+      "rows": 93458,
+      "automatic_decisions": 70874,
+      "automatic_share": 0.758351344989193,
+      "manual_review": 3074,
+      "manual_review_share": 0.03289178026493184,
+      "not_checked": 19510,
+      "not_checked_share": 0.20875687474587515,
+      "warnings": 126,
+      "passes": 70748
+    }
+  ],
+  "benchmark": [
+    {
+      "method": "baseline",
+      "repetitions": 5,
+      "processed_rows_per_repeat": 10000,
+      "median_seconds": 0.09089190000031522,
+      "min_seconds": 0.09031309999954829,
+      "max_seconds": 0.09281680000003689,
+      "median_ms_per_row": 0.009089190000031522
+    },
+    {
+      "method": "conservative",
+      "repetitions": 5,
+      "processed_rows_per_repeat": 10000,
+      "median_seconds": 0.5118106999998417,
+      "min_seconds": 0.5020687000005637,
+      "max_seconds": 0.5481319999998959,
+      "median_ms_per_row": 0.051181069999984175
+    },
+    {
+      "method": "current",
+      "repetitions": 5,
+      "processed_rows_per_repeat": 10000,
+      "median_seconds": 0.5263100000001941,
+      "min_seconds": 0.5195052999997642,
+      "max_seconds": 0.5498222000005626,
+      "median_ms_per_row": 0.05263100000001941
+    }
+  ],
+  "manual_sample_rows": 300,
+  "manual_labels_sha256": "7111e30fd2f97ceb618317bc9cc5780ac6cb255bf68aeee4d8f69b4bb689c614",
+  "sample_predictions_sha256": "83f7f5c775b6c8f7abb141b3822565355885c2d67f75b3ebdbf0ee4bab71749e",
+  "split_sha256": "5d3f75dc598c3b72a89b04b38afb9da67059cbfe1989779a60cc26b3702d941f",
+  "environment": {
+    "Дата запуска UTC": "2026-12-04T18:17:39.772299+00:00",
+    "Random seed": 2716,
+    "Python": "3.12.16",
+    "pandas": "3.1.1",
+    "NumPy": "2.5.5",
+    "matplotlib": "3.11.2",
+    "openpyxl": "3.1.5",
+    "ОС": "Windows-11-10.0.26300-SP0"
+  },
+  "preliminary_label_provenance": "Метки предложены ИИ, human_confirmed=False",
+  "label_audit": [
+    {
+      "check": "rows",
+      "count": 300
+    },
+    {
+      "check": "unique_sample_ids",
+      "count": 300
+    },
+    {
+      "check": "invalid_labels",
+      "count": 0
+    },
+    {
+      "check": "blank_comments",
+      "count": 0
+    },
+    {
+      "check": "human_confirmed_true",
+      "count": 0
+    },
+    {
+      "check": "human_confirmed_false",
+      "count": 300
+    },
+    {
+      "check": "invalid_human_confirmed",
+      "count": 0
+    },
+    {
+      "check": "validation_rows",
+      "count": 211
+    },
+    {
+      "check": "test_rows",
+      "count": 89
+    },
+    {
+      "check": "split_group_overlap",
+      "count": 0
+    },
+    {
+      "check": "mass_scope_rows",
+      "count": 22
+    },
+    {
+      "check": "mass_scope_binary_labels",
+      "count": 15
+    }
+  ],
+  "label_distribution": [
+    {
+      "split": "test",
+      "gold_label": "ambiguous",
+      "volume_scope": "in_scope",
+      "size": 16
+    },
+    {
+      "split": "test",
+      "gold_label": "ambiguous",
+      "volume_scope": "outside_mass",
+      "size": 1
+    },
+    {
+      "split": "test",
+      "gold_label": "consistent",
+      "volume_scope": "in_scope",
+      "size": 22
+    },
+    {
+      "split": "test",
+      "gold_label": "consistent",
+      "volume_scope": "outside_mass",
+      "size": 7
+    },
+    {
+      "split": "test",
+      "gold_label": "contradiction",
+      "volume_scope": "in_scope",
+      "size": 16
+    },
+    {
+      "split": "test",
+      "gold_label": "insufficient_data",
+      "volume_scope": "in_scope",
+      "size": 27
+    },
+    {
+      "split": "validation",
+      "gold_label": "ambiguous",
+      "volume_scope": "in_scope",
+      "size": 36
+    },
+    {
+      "split": "validation",
+      "gold_label": "ambiguous",
+      "volume_scope": "outside_mass",
+      "size": 5
+    },
+    {
+      "split": "validation",
+      "gold_label": "consistent",
+      "volume_scope": "in_scope",
+      "size": 80
+    },
+    {
+      "split": "validation",
+      "gold_label": "consistent",
+      "volume_scope": "outside_mass",
+      "size": 8
+    },
+    {
+      "split": "validation",
+      "gold_label": "contradiction",
+      "volume_scope": "in_scope",
+      "size": 30
+    },
+    {
+      "split": "validation",
+      "gold_label": "insufficient_data",
+      "volume_scope": "in_scope",
+      "size": 51
+    },
+    {
+      "split": "validation",
+      "gold_label": "insufficient_data",
+      "volume_scope": "outside_mass",
+      "size": 1
+    }
+  ],
+  "excluded_label_counts": [
+    {
+      "split": "test",
+      "gold_label": "ambiguous",
+      "volume_scope": "in_scope",
+      "size": 16
+    },
+    {
+      "split": "test",
+      "gold_label": "ambiguous",
+      "volume_scope": "outside_mass",
+      "size": 1
+    },
+    {
+      "split": "test",
+      "gold_label": "consistent",
+      "volume_scope": "outside_mass",
+      "size": 7
+    },
+    {
+      "split": "test",
+      "gold_label": "insufficient_data",
+      "volume_scope": "in_scope",
+      "size": 27
+    },
+    {
+      "split": "validation",
+      "gold_label": "ambiguous",
+      "volume_scope": "in_scope",
+      "size": 36
+    },
+    {
+      "split": "validation",
+      "gold_label": "ambiguous",
+      "volume_scope": "outside_mass",
+      "size": 5
+    },
+    {
+      "split": "validation",
+      "gold_label": "consistent",
+      "volume_scope": "outside_mass",
+      "size": 8
+    },
+    {
+      "split": "validation",
+      "gold_label": "insufficient_data",
+      "volume_scope": "in_scope",
+      "size": 51
+    },
+    {
+      "split": "validation",
+      "gold_label": "insufficient_data",
+      "volume_scope": "outside_mass",
+      "size": 1
+    }
+  ],
+  "mass_analysis_excluded_from_volume_metrics": [
+    {
+      "split": "validation",
+      "method": "baseline",
+      "rows": 14,
+      "consistent": 8,
+      "contradiction": 0,
+      "ambiguous": 5,
+      "insufficient_data": 1,
+      "PASS": 0,
+      "WARNING": 0,
+      "REVIEW": 13,
+      "NOT_CHECKED": 1
+    },
+    {
+      "split": "validation",
+      "method": "current",
+      "rows": 14,
+      "consistent": 8,
+      "contradiction": 0,
+      "ambiguous": 5,
+      "insufficient_data": 1,
+      "PASS": 8,
+      "WARNING": 0,
+      "REVIEW": 1,
+      "NOT_CHECKED": 5
+    },
+    {
+      "split": "validation",
+      "method": "conservative",
+      "rows": 14,
+      "consistent": 8,
+      "contradiction": 0,
+      "ambiguous": 5,
+      "insufficient_data": 1,
+      "PASS": 8,
+      "WARNING": 0,
+      "REVIEW": 1,
+      "NOT_CHECKED": 5
+    },
+    {
+      "split": "test",
+      "method": "baseline",
+      "rows": 8,
+      "consistent": 7,
+      "contradiction": 0,
+      "ambiguous": 1,
+      "insufficient_data": 0,
+      "PASS": 0,
+      "WARNING": 0,
+      "REVIEW": 8,
+      "NOT_CHECKED": 0
+    },
+    {
+      "split": "test",
+      "method": "current",
+      "rows": 8,
+      "consistent": 7,
+      "contradiction": 0,
+      "ambiguous": 1,
+      "insufficient_data": 0,
+      "PASS": 6,
+      "WARNING": 0,
+      "REVIEW": 1,
+      "NOT_CHECKED": 1
+    },
+    {
+      "split": "test",
+      "method": "conservative",
+      "rows": 8,
+      "consistent": 7,
+      "contradiction": 0,
+      "ambiguous": 1,
+      "insufficient_data": 0,
+      "PASS": 6,
+      "WARNING": 0,
+      "REVIEW": 1,
+      "NOT_CHECKED": 1
+    }
+  ],
+  "confirmed_labels": 0,
+  "preliminary_quality_metrics_ai_proposed": [
+    {
+      "evaluation_kind": "ai_proposed_unconfirmed",
+      "scope_policy": "volume_only_excludes_mass",
+      "split": "validation",
+      "method": "baseline",
+      "n": 110,
+      "TP": 28,
+      "FP": 0,
+      "FN": 2,
+      "TN": 80,
+      "precision": 1.0,
+      "recall": 0.9333333333333333,
+      "f1": 0.9655172413793104,
+      "precision_wilson_95": [
+        0.8793566952341543,
+        0.9999999999999998
+      ],
+      "recall_wilson_95": [
+        0.7867654163738308,
+        0.9815229762087295
+      ],
+      "automatic_decisions": 104,
+      "automatic_share": 0.9454545454545454,
+      "manual_review": 6,
+      "manual_review_share": 0.05454545454545454,
+      "not_checked": 0,
+      "not_checked_share": 0.0
+    },
+    {
+      "evaluation_kind": "ai_proposed_unconfirmed",
+      "scope_policy": "volume_only_excludes_mass",
+      "split": "validation",
+      "method": "current",
+      "n": 110,
+      "TP": 30,
+      "FP": 0,
+      "FN": 0,
+      "TN": 80,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "precision_wilson_95": [
+        0.8864866068260312,
+        0.9999999999999999
+      ],
+      "recall_wilson_95": [
+        0.8864866068260312,
+        0.9999999999999999
+      ],
+      "automatic_decisions": 105,
+      "automatic_share": 0.9545454545454546,
+      "manual_review": 5,
+      "manual_review_share": 0.045454545454545456,
+      "not_checked": 0,
+      "not_checked_share": 0.0
+    },
+    {
+      "evaluation_kind": "ai_proposed_unconfirmed",
+      "scope_policy": "volume_only_excludes_mass",
+      "split": "validation",
+      "method": "conservative",
+      "n": 110,
+      "TP": 28,
+      "FP": 0,
+      "FN": 2,
+      "TN": 80,
+      "precision": 1.0,
+      "recall": 0.9333333333333333,
+      "f1": 0.9655172413793104,
+      "precision_wilson_95": [
+        0.8793566952341543,
+        0.9999999999999998
+      ],
+      "recall_wilson_95": [
+        0.7867654163738308,
+        0.9815229762087295
+      ],
+      "automatic_decisions": 103,
+      "automatic_share": 0.9363636363636364,
+      "manual_review": 7,
+      "manual_review_share": 0.06363636363636363,
+      "not_checked": 0,
+      "not_checked_share": 0.0
+    },
+    {
+      "evaluation_kind": "ai_proposed_unconfirmed",
+      "scope_policy": "volume_only_excludes_mass",
+      "split": "test",
+      "method": "baseline",
+      "n": 38,
+      "TP": 16,
+      "FP": 0,
+      "FN": 0,
+      "TN": 22,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "precision_wilson_95": [
+        0.8063923194655637,
+        1.0
+      ],
+      "recall_wilson_95": [
+        0.8063923194655637,
+        1.0
+      ],
+      "automatic_decisions": 34,
+      "automatic_share": 0.8947368421052632,
+      "manual_review": 4,
+      "manual_review_share": 0.10526315789473684,
+      "not_checked": 0,
+      "not_checked_share": 0.0
+    },
+    {
+      "evaluation_kind": "ai_proposed_unconfirmed",
+      "scope_policy": "volume_only_excludes_mass",
+      "split": "test",
+      "method": "current",
+      "n": 38,
+      "TP": 16,
+      "FP": 0,
+      "FN": 0,
+      "TN": 22,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "precision_wilson_95": [
+        0.8063923194655637,
+        1.0
+      ],
+      "recall_wilson_95": [
+        0.8063923194655637,
+        1.0
+      ],
+      "automatic_decisions": 35,
+      "automatic_share": 0.9210526315789473,
+      "manual_review": 3,
+      "manual_review_share": 0.07894736842105263,
+      "not_checked": 0,
+      "not_checked_share": 0.0
+    },
+    {
+      "evaluation_kind": "ai_proposed_unconfirmed",
+      "scope_policy": "volume_only_excludes_mass",
+      "split": "test",
+      "method": "conservative",
+      "n": 38,
+      "TP": 16,
+      "FP": 0,
+      "FN": 0,
+      "TN": 22,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "precision_wilson_95": [
+        0.8063923194655637,
+        1.0
+      ],
+      "recall_wilson_95": [
+        0.8063923194655637,
+        1.0
+      ],
+      "automatic_decisions": 35,
+      "automatic_share": 0.9210526315789473,
+      "manual_review": 3,
+      "manual_review_share": 0.07894736842105263,
+      "not_checked": 0,
+      "not_checked_share": 0.0
+    }
+  ],
+  "final_quality_metrics_human_confirmed": [],
+  "study_scope": {
+    "primary_metrics": "volume_only_excludes_mass",
+    "mass_policy": "Случаи с г, мг и кг исключены из основных метрик и разобраны отдельно; это область исследования, а не согласованное уточнение R5"
+  },
+  "limitations": [
+    "Метки предложены ИИ, human_confirmed=False; независимого подтверждения человеком нет",
+    "Обогащённая выборка не оценивает частоту ошибок всего каталога",
+    "Семантика атрибута объёма для наборов не подтверждена",
+    "Benchmark относится только к текущему компьютеру"
+  ]
+}

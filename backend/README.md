@@ -55,8 +55,16 @@ Settings come from two places:
 | `S3_BUCKET` | env | `carat-photos` | Bucket for photos; the backend creates it on first upload |
 | `S3_SECURE` | env | `false` | Use HTTPS |
 | `S3_ACCESS_KEY`, `S3_SECRET_KEY` | env | empty | Object storage credentials |
+| `JWT_SECRET` | env | empty | Signs the login tokens, at least 32 characters. Required: the backend refuses to start without it. Generate one with `openssl rand -hex 32` |
+| `API_KEY` | env | empty | Optional. A service that sends it in the `X-API-Key` header gets in without a login. Empty switches this way off |
 | `[photos] max_size_mb` | TOML | `10` | Larger uploads are rejected with 422 |
 | `[checks] concurrency` | TOML | `2` | How many cards can run their checks at the same time |
+| `[tokens] access_token_minutes` | TOML | `15` | How long an access token stays valid |
+| `[tokens] refresh_token_days` | TOML | `7` | How long a refresh token stays valid; each refresh issues a new one up to `session_max_days` |
+| `[tokens] session_max_days` | TOML | `30` | Hard cap on how long one login session can keep refreshing before asking for the password again |
+| `[login] max_attempts` | TOML | `5` | Failed logins allowed per `(IP, email)` pair within `window_seconds` before returning 429 |
+| `[login] max_ip_attempts` | TOML | `20` | Failed logins allowed across all accounts from one IP within `window_seconds` |
+| `[login] window_seconds` | TOML | `300` | Sliding window in seconds for counting failed logins |
 | `WEIGHTS_DIR` | env | `../weights` | The repository's `weights/` directory; relative paths resolve against the directory of the TOML file. The image sets `/app/weights` |
 | `SETTINGS_FILE` | env | `settings.toml` | Path to the TOML file |
 
