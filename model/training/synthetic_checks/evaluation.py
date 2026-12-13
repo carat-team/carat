@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import time
 from collections import Counter
 from pathlib import Path
@@ -26,6 +27,8 @@ from data import digest, write_json
 from features import feature_rows, visible_text
 from selection import MODEL_DECISIONS, RETAINED_MODEL_TASKS
 from synthesis import FORBIDDEN, TASKS, Task
+
+logger = logging.getLogger(__name__)
 
 
 def metrics(labels: np.ndarray, predicted: np.ndarray, scores: np.ndarray | None = None) -> dict[str, Any]:
@@ -314,14 +317,15 @@ def run_all(
         if only_tasks is not None and task.check_id not in only_tasks:
             continue
         selected_samples = [sample for sample in samples if sample["task"] == task.check_id]
-        print(f"Extracting / training {task.check_id}", flush=True)
+        logger.info("Extracting / training %s", task.check_id)
         rows = feature_rows(selected_samples, artifacts)
         report = compare(task, selected_samples, rows, artifacts, results, checks.get(task.check_id), seed)
         reports.append(report)
-        print(
-            f"Finished {task.check_id}: test F1={report['splits']['test']['model']['f1']:.3f}, "
-            f"challenge F1={report['splits']['challenge']['model']['f1']:.3f}",
-            flush=True,
+        logger.info(
+            "Finished %s: test F1=%.3f, challenge F1=%.3f",
+            task.check_id,
+            report["splits"]["test"]["model"]["f1"],
+            report["splits"]["challenge"]["model"]["f1"],
         )
     if (results / "metrics.json").is_file():
         previous = json.loads((results / "metrics.json").read_text(encoding="utf-8"))

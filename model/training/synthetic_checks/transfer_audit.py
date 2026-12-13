@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import json
+import logging
 import random
 from collections import Counter
 from pathlib import Path
@@ -17,6 +18,8 @@ from evaluation import configured_checks
 from predict import predict
 from selection import RETAINED_MODEL_TASKS
 from synthesis import TASKS
+
+logger = logging.getLogger(__name__)
 
 
 def main() -> None:
@@ -84,7 +87,7 @@ def main() -> None:
                 )
                 queued += 1
         reports.append(report)
-        print(f"Real holdout audit: {task.check_id}", flush=True)
+        logger.info("Real holdout audit: %s", task.check_id)
     write_json(
         args.results_dir / "real_transfer_audit.json",
         {
@@ -102,4 +105,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     main()

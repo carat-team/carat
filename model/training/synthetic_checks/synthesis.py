@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import logging
 import random
 from collections import Counter
 from dataclasses import dataclass
@@ -13,6 +14,9 @@ from typing import Any
 
 from controls import balance_counterfactuals
 from data import normalized, write_json
+
+logger = logging.getLogger(__name__)
+
 
 TYPES = ("ДУХИ", "ПАРФЮМЕРНАЯ ВОДА", "ТУАЛЕТНАЯ ВОДА", "ОДЕКОЛОН", "ДУШИСТАЯ ВОДА", "СПРЕЙ ДЛЯ ТЕЛА")
 ALIASES = (
@@ -270,7 +274,7 @@ def generate(
                 case_seed = seed + task_index * 100_000 + split_index * 10_000 + index
                 for bad in (False, True):
                     samples.append(make_case(task, source, case_seed, bad, split, artifacts, field_lengths))
-        print(f"Generated {task.check_id}", flush=True)
+        logger.info("Generated %s", task.check_id)
     samples = balance_counterfactuals(samples)
     samples = with_raw_variants(samples)
     # Preserve generator provenance separately from the public input contract.

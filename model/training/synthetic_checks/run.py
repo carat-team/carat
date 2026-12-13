@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import platform
 import subprocess
 import time
@@ -16,6 +17,8 @@ import sklearn
 from data import prepare, write_json
 from evaluation import run_all
 from synthesis import generate, with_raw_variants
+
+logger = logging.getLogger(__name__)
 
 
 def git_revision() -> str | None:
@@ -49,7 +52,7 @@ def main() -> None:
     args = parser.parse_args()
     started = time.perf_counter()
     if args.stage in ("all", "prepare"):
-        print("Preparing and auditing source data", flush=True)
+        logger.info("Preparing and auditing source data")
         representatives = prepare(args.data_dir, args.artifacts_dir, args.results_dir)
     elif args.stage != "train":
         import gzip
@@ -111,4 +114,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     main()

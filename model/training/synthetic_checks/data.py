@@ -6,6 +6,7 @@ import csv
 import gzip
 import hashlib
 import json
+import logging
 import re
 import unicodedata
 from collections import Counter, defaultdict
@@ -15,6 +16,9 @@ from typing import Any, cast
 import pandas as pd
 from carat_algorithms.core import ProductCard, get_checks
 from openpyxl import load_workbook
+
+logger = logging.getLogger(__name__)
+
 
 FIELD_MAP = {
     "Код товара": "gtin",
@@ -233,7 +237,7 @@ def prepare(data_dir: Path, artifacts: Path, results: Path) -> list[dict[str, An
             finding = check.run(card)
             yearly[year][check_id][finding.status.value] += 1
         if index and index % 20_000 == 0:
-            print(f"Audited {index}/{len(rows)} source cards", flush=True)
+            logger.info("Audited %d/%d source cards", index, len(rows))
     report: dict[str, Any] = {}
     for year, checked in sorted(yearly.items()):
         report[year] = {}

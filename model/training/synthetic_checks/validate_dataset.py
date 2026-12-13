@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import re
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, cast
 
 from data import normalized, write_json
+
+logger = logging.getLogger(__name__)
 
 
 def gs1_valid(code: str) -> bool:
@@ -97,8 +100,9 @@ def main() -> None:
     named_types = json.loads((args.artifacts_dir / "tnved_named_types.json").read_text(encoding="utf-8"))
     result = validate(samples, schema, named_types)
     write_json(args.output, result)
-    print(json.dumps(result, indent=2))
+    logger.info("%s", json.dumps(result, indent=2))
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     main()

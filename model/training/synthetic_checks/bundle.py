@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import logging
 import shutil
 import subprocess
 import zipfile
@@ -15,6 +16,8 @@ from typing import Any
 from data import digest, write_json
 from selection import MODEL_DECISIONS, RETAINED_MODEL_TASKS
 from synthesis import TASKS
+
+logger = logging.getLogger(__name__)
 
 
 def build(artifacts: Path, results: Path, destination: Path) -> dict[str, Any]:
@@ -224,8 +227,11 @@ def main() -> None:
     )
     parser.add_argument("--destination", type=Path, required=True)
     args = parser.parse_args()
-    print(json.dumps(build(args.artifacts_dir, args.results_dir, args.destination), ensure_ascii=False, indent=2))
+    logger.info(
+        "%s", json.dumps(build(args.artifacts_dir, args.results_dir, args.destination), ensure_ascii=False, indent=2)
+    )
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     main()
