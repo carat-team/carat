@@ -59,7 +59,9 @@ class PhotoService:
         self._store.put(photo.object_key, content, content_type)
         try:
             with self._session_factory.begin() as session:
-                saved = ProductRepository(session).add_photo(photo, owner_id)
+                saved = ProductRepository(session).add_photo(
+                    photo, owner_id, actor_id=actor.id if actor is not None else None
+                )
         except Exception:
             # The row was not committed, so the object must not stay behind
             self._store.delete(photo.object_key)
@@ -79,7 +81,9 @@ class PhotoService:
 
     def delete(self, product_id: uuid.UUID, photo_id: uuid.UUID, actor: User | None = None) -> None:
         with self._session_factory.begin() as session:
-            photo = ProductRepository(session).delete_photo(product_id, photo_id, visible_owner_id(actor))
+            photo = ProductRepository(session).delete_photo(
+                product_id, photo_id, visible_owner_id(actor), actor_id=actor.id if actor is not None else None
+            )
         if photo is None:
             raise NotFoundError(f"Photo {photo_id} not found")
         # After the commit: a failed delete leaves an orphan object, never a row without its image
