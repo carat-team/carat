@@ -6,3 +6,4 @@ models_torch
 *.DS_store
 /artifacts/perfume_type_classifier/
 /artifacts/synthetic_checks/
+/training/synthetic_checks/results/

@@ -54,10 +54,9 @@ def numeric_features(sample: dict[str, Any], artifacts: Path) -> dict[str, float
     result["brand_nearest_similarity"] = max(
         (SequenceMatcher(None, brand_norm, word).ratio() for word in words), default=0.0
     )
-    name_fixed = name_norm.translate(str.maketrans({"o": "о", "a": "а", "u": "и"}))
     for index, (canonical, aliases) in enumerate(zip(TYPES, ALIASES, strict=True)):
         declared_match = float(normalized(canonical) == normalized(declared))
-        matched = float(any(normalized(alias) in name_norm or normalized(alias) in name_fixed for alias in aliases))
+        matched = float(any(normalized(alias) in name_norm for alias in aliases))
         result[f"declared_type_{index}"] = declared_match
         result[f"name_type_{index}"] = matched
         result[f"type_interaction_{index}"] = declared_match * matched

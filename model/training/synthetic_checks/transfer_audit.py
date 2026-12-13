@@ -22,7 +22,11 @@ from synthesis import TASKS
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--artifacts-dir", type=Path, required=True)
-    parser.add_argument("--results-dir", type=Path, default=Path(__file__).parent / "results")
+    parser.add_argument(
+        "--results-dir",
+        type=Path,
+        default=Path(__file__).resolve().parents[2] / "artifacts" / "synthetic_checks" / "results",
+    )
     parser.add_argument("--weights-dir", type=Path, required=True)
     args = parser.parse_args()
     with gzip.open(args.artifacts_dir / "source_groups.jsonl.gz", "rt", encoding="utf-8") as source:
@@ -86,7 +90,10 @@ def main() -> None:
         {
             "rows": len(cases),
             "source_split": "test only",
-            "date_window": "2026-09-14 to 2026-10-06",
+            "date_window": {
+                "min": min(row["created_at"] for row in rows),
+                "max": max(row["created_at"] for row in rows),
+            },
             "reports": reports,
         },
     )

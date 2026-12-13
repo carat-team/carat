@@ -33,7 +33,11 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--data-dir", type=Path, required=True)
     parser.add_argument("--artifacts-dir", type=Path, required=True)
-    parser.add_argument("--results-dir", type=Path, default=Path(__file__).parent / "results")
+    parser.add_argument(
+        "--results-dir",
+        type=Path,
+        default=Path(__file__).resolve().parents[2] / "artifacts" / "synthetic_checks" / "results",
+    )
     parser.add_argument("--weights-dir", type=Path, default=Path(__file__).resolve().parents[3] / "weights")
     parser.add_argument("--stage", choices=("prepare", "generate", "train", "all"), default="all")
     parser.add_argument("--train-pairs", type=int, default=600)

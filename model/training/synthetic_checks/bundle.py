@@ -183,7 +183,7 @@ def build(artifacts: Path, results: Path, destination: Path) -> dict[str, Any]:
         {"base": "308bde5", "files": changed, "production_changes": False, "committed": False, "pushed": False},
     )
     patch = subprocess.check_output(["git", "-C", str(repository), "diff", "--", "model/.gitignore"])
-    patch_files = list(Path(__file__).parent.iterdir()) + list(results.glob("*.json"))
+    patch_files = list(Path(__file__).parent.iterdir())
     for path in sorted(patch_files):
         if not path.is_file() or any(part.startswith(".") for part in path.relative_to(Path(__file__).parent).parts):
             continue
@@ -217,7 +217,11 @@ def build(artifacts: Path, results: Path, destination: Path) -> dict[str, Any]:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--artifacts-dir", type=Path, required=True)
-    parser.add_argument("--results-dir", type=Path, default=Path(__file__).parent / "results")
+    parser.add_argument(
+        "--results-dir",
+        type=Path,
+        default=Path(__file__).resolve().parents[2] / "artifacts" / "synthetic_checks" / "results",
+    )
     parser.add_argument("--destination", type=Path, required=True)
     args = parser.parse_args()
     print(json.dumps(build(args.artifacts_dir, args.results_dir, args.destination), ensure_ascii=False, indent=2))

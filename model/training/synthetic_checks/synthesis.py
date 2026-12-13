@@ -102,6 +102,16 @@ def positive_card(source: dict[str, Any], rng: random.Random) -> dict[str, Any]:
     }
 
 
+def challenge_type_name(name: str, family: int) -> str:
+    """Split type-marker words internally; training surface noise never inserts separators."""
+    alias = next(alias for alias in ALIASES[family] if name.startswith(alias + " "))
+    words = alias.split()
+    distorted = " ".join(
+        word[: len(word) // 2] + "." + word[len(word) // 2 :] if len(word) > 1 else word for word in words
+    )
+    return distorted + name[len(alias) :]
+
+
 def make_case(
     task: Task, source: dict[str, Any], seed: int, bad: bool, split: str, artifacts: Path, field_lengths: dict[str, int]
 ) -> dict[str, Any]:
@@ -131,9 +141,10 @@ def make_case(
     elif task.check_id == "perfumery_type":
         original = TYPES.index(card["perfumeryType"])
         if challenge:
-            card["fullName"] = card["fullName"].replace("вода", "вoда").replace("Духи", "Духu").replace("мл", "ml")
+            card["fullName"] = challenge_type_name(card["fullName"], original)
+            operation = "intra_word_separator_control"
         if bad:
-            operation = "homoglyph_type_swap" if challenge else "declared_type_swap"
+            operation = "intra_word_separator_type_swap" if challenge else "declared_type_swap"
             card["perfumeryType"] = rng.choice([value for value in TYPES if value != TYPES[original]])
     elif task.check_id == "volume_vs_name":
         if challenge:
@@ -268,7 +279,7 @@ def generate(
         for sample in samples:
             target.write(json.dumps(sample, ensure_ascii=False) + "\n")
     schema = {
-        "version": 5,
+        "version": 6,
         "positive_label": "a controlled inconsistency / defect (1)",
         "input_fields": ["attributes"],
         "forbidden_model_inputs": [

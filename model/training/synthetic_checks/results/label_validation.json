@@ -1,8 +1,0 @@
-{
-  "validated_rows": 44800,
-  "label_errors": 0,
-  "id_or_path_leaks": 0,
-  "source_group_overlap": 0,
-  "counterfactual_marginal_mismatches": 0,
-  "limits": "Verifies controlled construction, not expert correctness of every business policy or real-world representativeness"
-}

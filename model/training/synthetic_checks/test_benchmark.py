@@ -12,7 +12,32 @@ from controls import derangement
 from data import group_and_split
 from features import numeric_features, visible_text
 from score_predictions import score
-from synthesis import TASKS, gs1, make_case, wrong_length
+from synthesis import ALIASES, TASKS, challenge_type_name, gs1, make_case, with_raw_variants, wrong_length
+
+
+@pytest.mark.parametrize("name,index", [("Духu Brand", 0), ("Туалетная вoда Brand", 2)])
+def test_type_features_do_not_reverse_specific_generator_homoglyphs(tmp_path: Path, name: str, index: int) -> None:
+    features = numeric_features({"attributes": {"fullName": name}}, tmp_path)
+    assert features[f"name_type_{index}"] == 0
+
+
+@pytest.mark.parametrize("family,alias", [(i, alias) for i, aliases in enumerate(ALIASES) for alias in aliases])
+def test_type_challenge_separators_are_held_out_from_training_noise(tmp_path: Path, family: int, alias: str) -> None:
+    name = alias + " Brand 50 мл"
+    challenge = challenge_type_name(name, family)
+    sample: dict[str, Any] = {
+        "case_id": "case",
+        "task": "perfumery_type",
+        "split": "train",
+        "attributes": {"fullName": name, "brand": "Brand"},
+        "mutation": "control",
+    }
+    variants = with_raw_variants([sample])
+    assert all("." not in row["attributes"]["fullName"] for row in variants)
+    assert "." in challenge
+    assert challenge.endswith(" Brand 50 мл")
+    features = numeric_features({"attributes": {"fullName": challenge}}, tmp_path)
+    assert features[f"name_type_{family}"] == 0
 
 
 def test_model_selection_keeps_rules_testable_without_training_rule_replacements(tmp_path: Path) -> None:
