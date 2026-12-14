@@ -1,9 +1,21 @@
 import io
+import logging
+import re
+from collections.abc import Iterator
+from datetime import datetime
+from itertools import islice
 
 from minio import Minio
+from minio.datatypes import Object
 from minio.error import S3Error
 
+from carat_backend.domain.errors import PhotoObjectMissingError
 from carat_backend.settings import ObjectStorageSettings
+
+logger = logging.getLogger(__name__)
+_UUID = r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}"
+_PHOTO_KEY = re.compile(rf"products/{_UUID}/{_UUID}\.(?:jpg|png|webp)")
+_SCAN_SIZE = 1000
 
 # Another request created the bucket between our check and our create
 _BUCKET_RACE_CODES = {"BucketAlreadyOwnedByYou", "BucketAlreadyExists"}
@@ -28,7 +40,13 @@ class PhotoObjectStore:
         )
 
     def get(self, key: str) -> bytes:
-        response = self._client.get_object(bucket_name=self._bucket, object_name=key)
+        try:
+            response = self._client.get_object(bucket_name=self._bucket, object_name=key)
+        except S3Error as error:
+            if error.code == "NoSuchKey":
+                logger.warning("Photo object missing on read")
+                raise PhotoObjectMissingError() from None
+            raise
         try:
             return response.read()
         finally:
@@ -36,7 +54,33 @@ class PhotoObjectStore:
             response.release_conn()
 
     def delete(self, key: str) -> None:
-        self._client.remove_object(bucket_name=self._bucket, object_name=key)
+        try:
+            self._client.remove_object(bucket_name=self._bucket, object_name=key)
+        except S3Error as error:
+            if error.code != "NoSuchKey":
+                raise
+
+            logger.warning("Photo object already missing on delete")
+
+    def old_photo_keys(self, before: datetime, after: str | None) -> tuple[list[str], str | None]:
+        """Advance by scanned objects, including recent and unrelated keys."""
+        objects: Iterator[Object] = self._client.list_objects(
+            self._bucket, prefix="products/", recursive=True, start_after=after
+        )
+        keys: list[str] = []
+        cursor = None
+        try:
+            for index, obj in enumerate(islice(objects, _SCAN_SIZE), start=1):
+                key = obj.object_name
+                if index == _SCAN_SIZE:
+                    cursor = key
+                if key and _PHOTO_KEY.fullmatch(key) and obj.last_modified and obj.last_modified < before:
+                    keys.append(key)
+        except S3Error as error:
+            if error.code != "NoSuchBucket":
+                raise
+            return [], None
+        return keys, cursor
 
     def _ensure_bucket(self) -> None:
         if self._bucket_ready:
