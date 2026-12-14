@@ -8,7 +8,11 @@ import { PRODUCT_STEPS } from './constants';
 import { attributesToForm, formToAttributes } from './form/attributes';
 import { useProductForm } from './form/useProductForm';
 
-export const ProductPage = ({ productId }: { productId?: string }) => {
+type ProductPageProps = {
+  productId?: string;
+};
+
+export const ProductPage = ({ productId }: ProductPageProps) => {
   const form = useProductForm();
   const { reset, handleSubmit, formState } = form;
   const [loading, setLoading] = useState(Boolean(productId));

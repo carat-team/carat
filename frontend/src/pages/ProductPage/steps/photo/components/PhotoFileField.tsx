@@ -9,7 +9,7 @@ type PhotoFileFieldProps = {
 
 export const PhotoFileField = ({ file, onChange }: PhotoFileFieldProps) => {
   const inputId = useId();
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<Nullable<string>>(null);
 
   // Читаем выбранный файл, чтобы показать маленькое превью
   useEffect(() => {
