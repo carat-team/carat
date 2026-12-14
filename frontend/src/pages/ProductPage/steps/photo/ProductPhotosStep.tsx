@@ -3,13 +3,7 @@ import { IconBackspace, IconPlus } from '@tabler/icons-react';
 import { Controller, useFieldArray, useFormContext } from 'react-hook-form';
 import type { ProductFormValues } from '../../form/types';
 import { PhotoFileField } from './components/PhotoFileField';
-
-const PERSPECTIVE_OPTIONS: SelectOption[] = [
-  { value: 'front', label: 'Вид спереди' },
-  { value: 'left', label: 'Вид слева' },
-  { value: 'right', label: 'Вид справа' },
-  { value: 'back', label: 'Вид сзади' },
-];
+import { PERSPECTIVE_OPTIONS } from './constants';
 
 export const ProductPhotosStep = () => {
   const { control, watch } = useFormContext<ProductFormValues>();

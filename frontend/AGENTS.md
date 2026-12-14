@@ -1,53 +1,49 @@
 # frontend/AGENTS.md
 
-Web UI for Carat; adds to the root `AGENTS.md`.
+Read the [root instructions](../AGENTS.md) first. These rules apply to `frontend/`.
 
-## Stack
+## Stack and commands
 
-- React **19** with the **React Compiler** (`babel-plugin-react-compiler`), TypeScript **5.9** (strict)
-- Vite **8** (`@vitejs/plugin-react`), `normalize.css`
-- ESLint 9 (flat config, `typescript-eslint`, `react-hooks`, `react-refresh`) + Prettier 3
-- Node **24** (`.nvmrc`), package manager **yarn v1** (`yarn.lock`)
+- Use Node 24, Yarn Classic (v1), React 19 with React Compiler, strict TypeScript 5.9 and Vite 8.
+- From `frontend/`, run `nvm use`, `yarn install` and `yarn dev`. Add dependencies with `yarn add`
+  or `yarn add -D` and commit `yarn.lock`. Do not use npm or pnpm.
+- Ask before adding a UI framework, router, state manager or CSS library. Change Vite, TypeScript,
+  ESLint or Prettier configs only for tooling tasks.
 
-## Build and run
+## UI and Tailwind CSS 4
 
-```bash
-cd frontend
-nvm use                 # Node 24
-yarn install            # never npm/pnpm - do not create package-lock.json
-yarn dev                # Vite dev server
-yarn build              # tsc -b && vite build -> dist/
-yarn lint               # yarn lint:fix to autofix
-yarn format             # Prettier; yarn format:check in CI-style runs
-yarn ts:check           # type check only
-```
+- Reuse `@/components/ui` and Tabler icons. Merge classes with `cn()` and define variants with
+  `cva()` as in [Button.tsx](src/components/ui/Button.tsx).
+- Use Tailwind colors or existing theme tokens (`primary`, `secondary`, `foreground`, `action`).
+  Define new colors in `@theme` in [index.css](src/index.css). Never hardcode hex colors in JSX.
+- Prefer standard utilities like `text-xs` over pixel values. Avoid fixed heights for variable content.
+  Check narrow screens and long product or file names. Use `min-w-0` with `truncate` in flex layouts
+  or `wrap-anywhere` when users need the full text.
+- Write UI text in Russian. Use semantic elements, input labels, accessible names for icon buttons
+  and descriptive `alt` text for product photos.
 
-- API base URL comes from `VITE_API_BASE_URL` (root `.env`). Only `VITE_`-prefixed vars reach the
-  browser, so never put secrets in them.
-- Add packages with `yarn add` / `yarn add -D` and commit `yarn.lock`. Ask before adding UI
-  frameworks, state managers, routers or CSS libraries - the stack is not settled yet.
+## Components and types
 
-## Layout
+- Keep one function component per `PascalCase.tsx` file. Declare a named `ComponentNameProps` type.
+  Use `camelCase.ts` for helpers and hooks. Use `@/` across modules and relative imports within one.
+- Split large pages into components. Keep page or step components in the nearest `components/`
+  folder. Move option lists, status maps and step definitions into a nearby `constants.ts`.
+- Reuse domain types from `@/types` and `Nullable<T>` from `@/types/common`. Keep GTIN and other
+  codes as strings to preserve leading zeros. Use `import type` for type-only imports.
+- Narrow `unknown` instead of using `any`. Do not use `@ts-ignore`. Use non-null assertions only
+  when provably safe. Add `memo`, `useMemo` or `useCallback` only for a measured need.
 
-- `src/main.tsx` - entry; `src/App.tsx` - root component
-- `src/types/` - domain types (`product.ts`: the "Честный Знак" product card - GTIN, status, photos, ...)
-- Grow it with conventional folders as needed: `src/api/` (HTTP client + backend calls),
-  `src/components/` (reusable UI), `src/pages/` (screens), `src/hooks/`, `src/utils/`.
-  One component per file, `PascalCase.tsx` for components, `camelCase.ts` for the rest.
+## Forms and data
 
-## Rules
+- Use React Hook Form for all forms. Share one `FormProvider` across steps and read values with
+  `useFormContext`. Preserve values when steps unmount. Use `Controller` for controlled inputs.
+- Use Wouter for navigation. Pass data already available after saving via navigation state when
+  possible. Handle direct visits without that state. Avoid redundant requests.
+- Route HTTP calls through the shared Axios `apiClient` in `src/api/`. Follow
+  [products](src/api/products/) with `<resource>.api.ts`, `types.ts` and `index.ts`.
+  Match [docs/api.md](../docs/api.md) and handle loading, empty results and errors.
+- Read `VITE_API_BASE_URL` from the root `.env`. Keep secrets out of `VITE_*` variables.
 
-- Strict TypeScript: no `any` (use `unknown` + narrowing), no `@ts-ignore`, no non-null `!`
-  unless provably safe. Prefer `type` unions and literal types, as in `types/product.ts`.
-- Function components and hooks only. The React Compiler handles memoization, so do not sprinkle
-  `useMemo` / `useCallback` / `memo` without a measured reason. Follow the Rules of Hooks.
-- API types follow `docs/api.md` (the backend contract); all HTTP calls go through `src/api/`,
-  never `fetch` directly inside components. Handle loading and error states.
-- GTIN and other codes are strings (they can have leading zeros); never parse them as numbers.
-- User-facing text is Russian.
-- Accessible markup: semantic elements, labels for inputs, `alt` for product photos.
-- Do not edit the Vite/TS/ESLint/Prettier configs unless the task is about tooling.
+## Before pushing
 
-## Checks before pushing
-
-`yarn lint && yarn format:check && yarn build` must pass.
+Run `yarn ts:check && yarn lint && yarn format:check && yarn build` from `frontend/`.

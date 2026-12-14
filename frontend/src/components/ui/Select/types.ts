@@ -1,4 +1,5 @@
-export type TSelectOption = {
+export type SelectOption = {
   value: string;
-  title: string;
+  label: string;
+  disabled?: boolean;
 };
