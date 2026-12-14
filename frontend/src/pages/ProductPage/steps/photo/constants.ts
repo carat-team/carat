@@ -6,8 +6,3 @@ export const PERSPECTIVE_OPTIONS: SelectOption[] = [
   { value: 'right', label: 'Вид справа' },
   { value: 'back', label: 'Вид сзади' },
 ];
-
-export const perspectiveLabel = (perspective: string) =>
-  PERSPECTIVE_OPTIONS.find(({ value }) => value === perspective)?.label ||
-  perspective ||
-  'Фотография';

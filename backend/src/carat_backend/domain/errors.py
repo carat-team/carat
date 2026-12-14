@@ -2,10 +2,6 @@ class NotFoundError(Exception):
     pass
 
 
-class PhotoObjectMissingError(Exception):
-    """Photo metadata exists but object storage no longer has the file."""
-
-
 class InvalidInputError(Exception):
     """Input that passed schema validation but breaks a service rule, keyed by field name."""
 

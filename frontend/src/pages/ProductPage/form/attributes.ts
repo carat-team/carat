@@ -1,17 +1,7 @@
-import type { ProductAttributes, ProductPhotoResponse } from '@/api/products';
-import type { ProductFormPhoto, ProductFormValues } from './types';
+import type { ProductAttributes } from '@/api/products';
+import type { ProductFormValues } from './types';
 
-export const photoToForm = (productId: string, photo: ProductPhotoResponse): ProductFormPhoto => ({
-  file: null,
-  perspective: photo.perspective,
-  packageId: photo.packageId ?? '',
-  stored: { productId, id: photo.id },
-});
-
-export const attributesToForm = (
-  attributes: Partial<ProductAttributes>,
-  photos: ProductFormPhoto[] = [],
-): ProductFormValues => ({
+export const attributesToForm = (attributes: Partial<ProductAttributes>): ProductFormValues => ({
   fullName: attributes.fullName ?? '',
   tnVedCode: attributes.tnVedCode ?? '3303',
   tnVedCode10: attributes.tnVedCode10 ?? '',
@@ -23,7 +13,7 @@ export const attributesToForm = (
   packageType: attributes.packageType ?? '',
   packMaterial: attributes.packMaterial ?? '',
   standardNumber: attributes.standardNumber ?? [],
-  photos,
+  photos: [],
 });
 
 export const formToAttributes = ({

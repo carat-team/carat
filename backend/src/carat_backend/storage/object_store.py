@@ -3,7 +3,6 @@ import io
 from minio import Minio
 from minio.error import S3Error
 
-from carat_backend.domain.errors import PhotoObjectMissingError
 from carat_backend.settings import ObjectStorageSettings
 
 # Another request created the bucket between our check and our create
@@ -29,12 +28,7 @@ class PhotoObjectStore:
         )
 
     def get(self, key: str) -> bytes:
-        try:
-            response = self._client.get_object(bucket_name=self._bucket, object_name=key)
-        except S3Error as error:
-            if error.code == "NoSuchKey":
-                raise PhotoObjectMissingError() from None
-            raise
+        response = self._client.get_object(bucket_name=self._bucket, object_name=key)
         try:
             return response.read()
         finally:
@@ -42,11 +36,7 @@ class PhotoObjectStore:
             response.release_conn()
 
     def delete(self, key: str) -> None:
-        try:
-            self._client.remove_object(bucket_name=self._bucket, object_name=key)
-        except S3Error as error:
-            if error.code != "NoSuchKey":
-                raise
+        self._client.remove_object(bucket_name=self._bucket, object_name=key)
 
     def _ensure_bucket(self) -> None:
         if self._bucket_ready:

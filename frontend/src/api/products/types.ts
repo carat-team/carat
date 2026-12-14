@@ -17,18 +17,7 @@ export type ProductAttributes = {
 type ProductChanges = { [Key in keyof ProductAttributes]?: ProductAttributes[Key] | null };
 export type ProductRequestData = { attributes: ProductChanges };
 
-export type ProductPhotoResponse = {
-  id: string;
-  url: string;
-  perspective: string;
-  packageId: string | null;
-};
-
-export type ProductResponse = {
-  id: string;
-  attributes: Partial<ProductAttributes>;
-  photos: ProductPhotoResponse[];
-};
+export type ProductResponse = { id: string; attributes: Partial<ProductAttributes> };
 
 export type CheckStatus = 'PASS' | 'WARNING' | 'REVIEW' | 'NOT_CHECKED' | 'ERROR';
 
@@ -44,7 +33,7 @@ export interface CheckResult {
 export interface CheckRun {
   id: string;
   checkedAt: string;
-  product: { attributes: Partial<ProductAttributes>; photos: Pick<ProductPhotoResponse, 'id'>[] };
+  product: { attributes: Partial<ProductAttributes>; photos: { id: string }[] };
   results: CheckResult[];
   resultsByField: Record<string, CheckResult[]>;
 }

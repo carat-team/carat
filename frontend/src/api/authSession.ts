@@ -1,5 +1,18 @@
 import axios from 'axios';
 
+export const loginErrorMessage = (error: unknown) => {
+  if (!axios.isAxiosError(error) || error.response?.status !== 429) {
+    return 'Не удалось войти. Проверьте почту и пароль и повторите попытку.';
+  }
+
+  const retryAfter = error.response.headers['retry-after'];
+  const seconds =
+    typeof retryAfter === 'string' && /^\d+$/.test(retryAfter) ? Number(retryAfter) : 0;
+  return Number.isSafeInteger(seconds) && seconds > 0
+    ? `Слишком много попыток входа. Повторите через ${seconds} сек.`
+    : 'Слишком много попыток входа. Повторите позже.';
+};
+
 interface TokenPair {
   access_token: string;
   refresh_token: string;

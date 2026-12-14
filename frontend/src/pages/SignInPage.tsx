@@ -1,24 +1,29 @@
-import { authSession } from '@/api/authSession';
+import { authSession, loginErrorMessage } from '@/api/authSession';
 import { Button, Card, Container, Input } from '@/components/ui';
-import { useState, type FormEvent } from 'react';
+import { useForm } from 'react-hook-form';
+
+type SignInValues = {
+  email: string;
+  password: string;
+};
 
 export const SignInPage = () => {
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
+  const {
+    clearErrors,
+    formState: { errors, isSubmitting },
+    handleSubmit,
+    register,
+    setError,
+  } = useForm<SignInValues>({ defaultValues: { email: '', password: '' } });
 
-  const signIn = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    setPending(true);
-    setError('');
+  const signIn = handleSubmit(async ({ email, password }) => {
+    clearErrors('root');
     try {
-      await authSession.login(String(form.get('email')), String(form.get('password')));
-    } catch {
-      setError('Не удалось войти. Проверьте почту и пароль и повторите попытку.');
-    } finally {
-      setPending(false);
+      await authSession.login(email, password);
+    } catch (error) {
+      setError('root.server', { message: loginErrorMessage(error) });
     }
-  };
+  });
 
   return (
     <main className="min-h-0 flex-1 overflow-y-auto">
@@ -26,21 +31,27 @@ export const SignInPage = () => {
         <Card className="w-full max-w-sm">
           <h1 className="mb-6 text-2xl font-semibold">Вход в КАРАТ</h1>
           <form onSubmit={signIn} className="flex flex-col gap-4">
-            <Input label="Почта" type="email" name="email" autoComplete="username" required />
+            <Input
+              label="Почта"
+              type="email"
+              autoComplete="username"
+              required
+              {...register('email')}
+            />
             <Input
               label="Пароль"
               type="password"
-              name="password"
               autoComplete="current-password"
               required
+              {...register('password')}
             />
-            {error && (
+            {errors.root?.server?.message && (
               <p role="alert" className="text-sm text-red-700">
-                {error}
+                {errors.root.server.message}
               </p>
             )}
-            <Button type="submit" disabled={pending}>
-              {pending ? 'Вход…' : 'Войти'}
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? 'Вход…' : 'Войти'}
             </Button>
           </form>
         </Card>

@@ -18,7 +18,7 @@ export const PRODUCT_STEPS = [
   {
     id: 'photos',
     title: 'Фото',
-    subtitle: 'Выберите файл и ракурс. Фото загрузятся при сохранении карточки.',
+    subtitle: 'Фотоконтент прикрепляется отдельно: файл, ракурс, упаковка.',
     component: ProductPhotosStep,
   },
 ] as const;

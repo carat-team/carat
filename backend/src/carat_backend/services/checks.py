@@ -7,7 +7,6 @@ from collections.abc import Sequence
 from carat_algorithms.core import CardPhoto, Check, CheckResult, CheckStatus, ProductCard
 
 from carat_backend.domain.auth import User
-from carat_backend.domain.errors import ConflictError, PhotoObjectMissingError
 from carat_backend.domain.models import CheckRun
 from carat_backend.services.products import ProductService
 from carat_backend.storage.database import SessionFactory
@@ -71,20 +70,14 @@ class CheckService:
         product = self._products.get(product_id, actor)
         # The limit covers photo loading too, so waiting requests hold no photo bytes in memory
         with self._semaphore:
-            try:
-                photos = tuple(
-                    CardPhoto(
-                        content=self._store.get(photo.object_key),
-                        perspective=photo.perspective,
-                        package_id=photo.package_id,
-                    )
-                    for photo in product.photos
+            photos = tuple(
+                CardPhoto(
+                    content=self._store.get(photo.object_key),
+                    perspective=photo.perspective,
+                    package_id=photo.package_id,
                 )
-            except PhotoObjectMissingError:
-                logger.warning("Check stopped because a photo object is missing")
-                raise ConflictError(
-                    "Фото отсутствует в хранилище. Удалите его из карточки и загрузите заново."
-                ) from None
+                for photo in product.photos
+            )
             results = self._runner.run(ProductCard.model_validate({**product.attributes, "photos": photos}))
         with self._session_factory.begin() as session:
             CheckRunRepository(session).add(product, results)

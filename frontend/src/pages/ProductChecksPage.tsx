@@ -4,9 +4,13 @@ import { useEffect, useState } from 'react';
 import { Link } from 'wouter';
 import { CheckResults } from './components/CheckResults';
 
-const dateFormat = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'medium' });
+import { CHECK_DATE_FORMAT } from './components/checkResults.constants';
 
-export const ProductChecksPage = ({ productId }: { productId: string }) => {
+type ProductChecksPageProps = {
+  productId: string;
+};
+
+export const ProductChecksPage = ({ productId }: ProductChecksPageProps) => {
   const [history, setHistory] = useState<CheckRun[] | null>(null);
   const [selectedId, setSelectedId] = useState('');
   const [latestResults, setLatestResults] = useState<CheckResult[] | null>(null);
@@ -52,7 +56,7 @@ export const ProductChecksPage = ({ productId }: { productId: string }) => {
   const selectedRun = history?.find(({ id }) => id === selectedId) ?? history?.[0];
   const title = selectedRun?.product.attributes.fullName;
   const results = latestResults ?? selectedRun?.results;
-  const checkedPhotoCount = latestResults ? undefined : selectedRun?.product.photos.length;
+  const checkedPhotoCount = latestResults ? undefined : selectedRun?.product.photos?.length;
 
   return (
     <main className="min-h-0 flex-1 overflow-y-auto">
@@ -102,7 +106,7 @@ export const ProductChecksPage = ({ productId }: { productId: string }) => {
                 {latestResults && <option value="">Текущий результат</option>}
                 {history.map((run) => (
                   <option key={run.id} value={run.id}>
-                    {dateFormat.format(new Date(run.checkedAt))}
+                    {CHECK_DATE_FORMAT.format(new Date(run.checkedAt))}
                   </option>
                 ))}
               </select>
@@ -111,14 +115,6 @@ export const ProductChecksPage = ({ productId }: { productId: string }) => {
           {checkedPhotoCount !== undefined && (
             <div className="rounded-md bg-slate-50 p-3 text-sm text-slate-700">
               <p>Фото на момент проверки: {checkedPhotoCount}</p>
-              {checkedPhotoCount === 0 && (
-                <p className="mt-1">
-                  <Link href={`/product/${productId}/photos`} className="text-action underline">
-                    Добавьте фото
-                  </Link>
-                  , сохраните карточку и запустите проверки заново.
-                </p>
-              )}
             </div>
           )}
           {results && (
