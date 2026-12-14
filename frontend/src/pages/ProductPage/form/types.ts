@@ -1,6 +1,7 @@
 // TODO: Review this contract against the completed step forms.
 
 import type { ProductVolume } from '@/types';
+import type { Nullable } from '@/types/common';
 
 // UI form values. An empty volume input is represented by null.
 export type ProductFormValues = {
@@ -16,7 +17,7 @@ export type ProductFormValues = {
   packMaterial: string;
   standardNumber: string[];
   photos: {
-    file: File | null;
+    file: Nullable<File>;
     perspective: string;
     packageId: string;
   }[];
