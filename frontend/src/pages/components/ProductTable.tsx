@@ -1,15 +1,7 @@
 import { Button } from '@/components/ui';
-import type { CardStatus, ProductListItem } from '@/types';
+import type { ProductListItem } from '@/types';
 import { IconArrowRight } from '@tabler/icons-react';
-
-const PRODUCT_GROUP = 'Парфюмерия';
-
-const STATUS_LABELS: Record<CardStatus, string> = {
-  draft: 'Черновик',
-  on_moderation: 'На модерации',
-  published: 'Опубликована',
-  rejected: 'Отклонена',
-};
+import { PRODUCT_GROUP, STATUS_LABELS } from './constants';
 
 type ProductTableProps = {
   products: readonly ProductListItem[];
