@@ -4,10 +4,11 @@ import uuid
 from PIL import Image
 
 from carat_backend.domain.auth import User, visible_owner_id
-from carat_backend.domain.errors import InvalidInputError, NotFoundError
+from carat_backend.domain.errors import InvalidInputError, NotFoundError, PhotoObjectMissingError
 from carat_backend.domain.models import Photo
 from carat_backend.storage.database import SessionFactory
 from carat_backend.storage.object_store import PhotoObjectStore
+from carat_backend.storage.repositories.photo_deletions import PhotoDeletionRepository
 from carat_backend.storage.repositories.products import ProductRepository
 
 # Content type -> (object key extension, Pillow format)
@@ -77,17 +78,19 @@ class PhotoService:
             photo = ProductRepository(session).get_photo(product_id, photo_id, visible_owner_id(actor))
         if photo is None:
             raise NotFoundError(f"Photo {photo_id} not found")
-        return photo, self._store.get(photo.object_key)
+        try:
+            return photo, self._store.get(photo.object_key)
+        except PhotoObjectMissingError:
+            raise NotFoundError("Фото отсутствует в хранилище") from None
 
     def delete(self, product_id: uuid.UUID, photo_id: uuid.UUID, actor: User | None = None) -> None:
         with self._session_factory.begin() as session:
             photo = ProductRepository(session).delete_photo(
                 product_id, photo_id, visible_owner_id(actor), actor_id=actor.id if actor is not None else None
             )
-        if photo is None:
-            raise NotFoundError(f"Photo {photo_id} not found")
-        # After the commit: a failed delete leaves an orphan object, never a row without its image
-        self._store.delete(photo.object_key)
+            if photo is None:
+                raise NotFoundError(f"Photo {photo_id} not found")
+            PhotoDeletionRepository(session).enqueue([photo.object_key])
 
 
 def _decoded_format(content: bytes) -> str | None:

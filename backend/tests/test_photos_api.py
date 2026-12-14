@@ -5,6 +5,9 @@ import httpx2
 from fastapi.testclient import TestClient
 from PIL import Image
 
+from carat_backend.settings import ObjectStorageSettings
+from carat_backend.storage.object_store import create_photo_object_store
+
 
 def encode_image(image_format: str) -> bytes:
     buffer = io.BytesIO()
@@ -139,3 +142,33 @@ def test_adding_or_removing_a_photo_returns_the_product_to_draft(client: TestCli
     assert current["status"] == "draft"
     assert current["moderationId"] is None
     assert stale_decision.status_code == 409
+
+
+def test_delete_product_removes_photo_and_check_history(client: TestClient) -> None:
+    product_id = create_product(client)
+    path = f"/api/products/{product_id}"
+    photo_response = upload(client, product_id)
+    assert photo_response.status_code == 201
+    assert client.post(f"{path}/check").status_code == 200
+    assert len(client.get(f"{path}/check/history").json()) == 1
+
+    assert client.delete(path).status_code == 204
+
+    assert client.get(path).status_code == 404
+    assert client.get(photo_response.json()["url"]).status_code == 404
+    assert client.get(f"{path}/check/history").status_code == 404
+    assert client.get("/api/products").json() == []
+    assert client.delete(path).status_code == 404
+
+
+def test_missing_s3_object_returns_conflict_without_partial_history(
+    client: TestClient, storage_settings: ObjectStorageSettings
+) -> None:
+    product_id = create_product(client)
+    path = f"/api/products/{product_id}"
+    photo = upload(client, product_id).json()
+    create_photo_object_store(storage_settings).delete(f"products/{product_id}/{photo['id']}.png")
+    assert client.get(photo["url"]).status_code == 404
+    assert client.post(f"{path}/check").status_code == 409
+    assert client.get(f"{path}/check/history").json() == []
+    assert client.delete(f"{path}/photos/{photo['id']}").status_code == 204

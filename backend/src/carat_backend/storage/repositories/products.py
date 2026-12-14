@@ -98,7 +98,7 @@ class ProductRepository:
         return self._touch(row)
 
     def set_owner(self, product_id: uuid.UUID, owner_id: uuid.UUID | None) -> Product | None:
-        row = self._session.get(ProductRow, product_id)
+        row = self._session.get(ProductRow, product_id, with_for_update=True)
         if row is None:
             return None
         row.owner_id = owner_id
@@ -154,6 +154,14 @@ class ProductRepository:
             .order_by(ProductStatusHistoryRow.created_at, ProductStatusHistoryRow.id)
         )
         return [_status_change(row) for row in rows]
+
+    def delete(self, product_id: uuid.UUID, owner_id: uuid.UUID | None = None) -> tuple[str, ...] | None:
+        row = self._locked_product(product_id)
+        if row is None or (owner_id is not None and row.owner_id != owner_id):
+            return None
+        photo_keys = tuple(photo.object_key for photo in row.photos)
+        self._session.delete(row)
+        return photo_keys
 
     def add_photo(
         self, photo: Photo, owner_id: uuid.UUID | None = None, actor_id: uuid.UUID | None = None
