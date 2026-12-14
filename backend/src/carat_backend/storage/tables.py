@@ -56,8 +56,17 @@ class PhotoRow(Base):
     package_id: Mapped[str | None] = mapped_column(String(64))
     content_type: Mapped[str] = mapped_column(String(64))
     size_bytes: Mapped[int] = mapped_column(Integer)
-    object_key: Mapped[str] = mapped_column(String(255))
+    object_key: Mapped[str] = mapped_column(String(255), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class PhotoDeletionRow(Base):
+    """A committed photo removal that still needs to reach object storage."""
+
+    __tablename__ = "photo_deletions"
+
+    object_key: Mapped[str] = mapped_column(String(255), primary_key=True)
+    retry_after: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
 
 
 class CheckRunRow(Base):

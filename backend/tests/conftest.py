@@ -60,11 +60,22 @@ def jwt_secret() -> str:
 
 
 @pytest.fixture
-def client(database_url: str, object_storage_url: str) -> Iterator[TestClient]:
-    with create_engine(database_url).begin() as connection:
-        connection.execute(text("TRUNCATE products CASCADE"))
-    database = make_url(database_url)
+def storage_settings(object_storage_url: str) -> ObjectStorageSettings:
     storage = urlsplit(object_storage_url)
+    return ObjectStorageSettings(
+        endpoint=storage.netloc.rpartition("@")[2],
+        bucket=TEST_BUCKET,
+        secure=storage.scheme == "https",
+        access_key=storage.username or "",
+        secret_key=storage.password or "",
+    )
+
+
+@pytest.fixture
+def client(database_url: str, storage_settings: ObjectStorageSettings) -> Iterator[TestClient]:
+    with create_engine(database_url).begin() as connection:
+        connection.execute(text("TRUNCATE products, photo_deletions CASCADE"))
+    database = make_url(database_url)
     settings = Settings(
         auth=AuthSettings(key=SecretStr(TEST_API_KEY)),
         jwt=JwtSettings(secret=SecretStr(TEST_JWT_SECRET)),
@@ -75,14 +86,8 @@ def client(database_url: str, object_storage_url: str) -> Iterator[TestClient]:
             user=database.username or "",
             password=database.password or "",
         ),
-        object_storage=ObjectStorageSettings(
-            endpoint=storage.netloc.rpartition("@")[2],
-            bucket=TEST_BUCKET,
-            secure=storage.scheme == "https",
-            access_key=storage.username or "",
-            secret_key=storage.password or "",
-        ),
-        photos=PhotoSettings(max_size_mb=1),
+        object_storage=storage_settings,
+        photos=PhotoSettings(max_size_mb=1, cleanup_interval_seconds=3600),
     )
     # Every request carries the API key, so the older tests stay as they are; the auth tests take it off
     with TestClient(create_app(settings), headers={"X-API-Key": TEST_API_KEY}) as test_client:

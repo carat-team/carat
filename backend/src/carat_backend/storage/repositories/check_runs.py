@@ -5,8 +5,9 @@ from pydantic import TypeAdapter
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from carat_backend.domain.errors import NotFoundError
 from carat_backend.domain.models import CheckRun, Product
-from carat_backend.storage.tables import CheckRunRow
+from carat_backend.storage.tables import CheckRunRow, ProductRow
 
 PRODUCT_SNAPSHOT = TypeAdapter(Product)
 CHECK_RESULTS = TypeAdapter(list[CheckResult])
@@ -17,6 +18,11 @@ class CheckRunRepository:
         self._session = session
 
     def add(self, product: Product, results: list[CheckResult]) -> None:
+        parent_id = self._session.scalar(
+            select(ProductRow.id).where(ProductRow.id == product.id).with_for_update(read=True, key_share=True)
+        )
+        if parent_id is None:
+            raise NotFoundError(f"Product {product.id} not found")
         self._session.add(
             CheckRunRow(
                 product_id=product.id,

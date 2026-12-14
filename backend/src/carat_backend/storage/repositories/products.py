@@ -45,7 +45,7 @@ class ProductRepository:
         self, product_id: uuid.UUID, changes: dict[str, Any], owner_id: uuid.UUID | None = None
     ) -> Product | None:
         """Set every changed attribute; a None value removes the attribute."""
-        row = self._session.get(ProductRow, product_id)
+        row = self._session.get(ProductRow, product_id, with_for_update=True)
         if row is None or (owner_id is not None and row.owner_id != owner_id):
             return None
         current = {attribute.attribute_key: attribute for attribute in row.attributes}
@@ -60,14 +60,22 @@ class ProductRepository:
         return self._touch(row)
 
     def set_owner(self, product_id: uuid.UUID, owner_id: uuid.UUID | None) -> Product | None:
-        row = self._session.get(ProductRow, product_id)
+        row = self._session.get(ProductRow, product_id, with_for_update=True)
         if row is None:
             return None
         row.owner_id = owner_id
         return self._touch(row)
 
+    def delete(self, product_id: uuid.UUID, owner_id: uuid.UUID | None = None) -> tuple[str, ...] | None:
+        row = self._session.get(ProductRow, product_id, with_for_update=True)
+        if row is None or (owner_id is not None and row.owner_id != owner_id):
+            return None
+        photo_keys = tuple(photo.object_key for photo in row.photos)
+        self._session.delete(row)
+        return photo_keys
+
     def add_photo(self, photo: Photo, owner_id: uuid.UUID | None = None) -> Photo | None:
-        row = self._session.get(ProductRow, photo.product_id)
+        row = self._session.get(ProductRow, photo.product_id, with_for_update=True)
         if row is None or (owner_id is not None and row.owner_id != owner_id):
             return None
         row.photos.append(
@@ -96,16 +104,15 @@ class ProductRepository:
     def delete_photo(
         self, product_id: uuid.UUID, photo_id: uuid.UUID, owner_id: uuid.UUID | None = None
     ) -> Photo | None:
+        product = self._session.get(ProductRow, product_id, with_for_update=True)
+        if product is None or (owner_id is not None and product.owner_id != owner_id):
+            return None
         row = self._session.get(PhotoRow, photo_id)
         if row is None or row.product_id != product_id:
             return None
-        product = self._session.get(ProductRow, product_id)
-        if owner_id is not None and (product is None or product.owner_id != owner_id):
-            return None
         photo = _photo(row)
         self._session.delete(row)
-        if product is not None:
-            self._touch(product)
+        self._touch(product)
         return photo
 
     def _touch(self, row: ProductRow) -> Product:
