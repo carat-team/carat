@@ -14,6 +14,14 @@ class ProductStatus(StrEnum):
     REJECTED = "rejected"
 
 
+PRODUCT_STATUS_TRANSITIONS: dict[ProductStatus, frozenset[ProductStatus]] = {
+    ProductStatus.DRAFT: frozenset({ProductStatus.ON_MODERATION}),
+    ProductStatus.ON_MODERATION: frozenset({ProductStatus.DRAFT, ProductStatus.PUBLISHED, ProductStatus.REJECTED}),
+    ProductStatus.PUBLISHED: frozenset({ProductStatus.DRAFT}),
+    ProductStatus.REJECTED: frozenset({ProductStatus.DRAFT}),
+}
+
+
 @dataclass(frozen=True)
 class Photo:
     id: uuid.UUID
@@ -35,6 +43,20 @@ class Product:
     attributes: dict[str, Any]
     photos: tuple[Photo, ...]
     owner_id: uuid.UUID | None = None
+    # Non-null only while this exact version is waiting for a moderator
+    moderation_id: uuid.UUID | None = None
+
+
+@dataclass(frozen=True)
+class ProductStatusChange:
+    id: uuid.UUID
+    product_id: uuid.UUID
+    from_status: ProductStatus | None
+    to_status: ProductStatus
+    submission_id: uuid.UUID | None
+    actor_id: uuid.UUID | None
+    comment: str | None
+    created_at: datetime
 
 
 @dataclass(frozen=True)

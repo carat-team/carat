@@ -22,6 +22,7 @@ class ProductSnapshotOut(ApiModel):
     status: ProductStatus
     created_at: datetime
     updated_at: datetime
+    moderation_id: uuid.UUID | None
     attributes: dict[str, Any]
     photos: list[PhotoSnapshotOut]
 

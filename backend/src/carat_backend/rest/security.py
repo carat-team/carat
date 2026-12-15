@@ -57,6 +57,13 @@ def require_admin(user: Annotated[User, Depends(require_user)]) -> User:
     return user
 
 
+def require_manufacturer(user: Annotated[User, Depends(require_user)]) -> User:
+    if user.role is not Role.USER:
+        raise PermissionDeniedError("Manufacturer rights are required")
+    return user
+
+
 AccessPrincipal = Annotated[Principal, Depends(require_access)]
 CurrentUser = Annotated[User, Depends(require_user)]
+ManufacturerUser = Annotated[User, Depends(require_manufacturer)]
 AdminUser = Annotated[User, Depends(require_admin)]
