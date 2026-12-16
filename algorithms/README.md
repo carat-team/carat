@@ -249,10 +249,11 @@ family; docker mounts the same directory. The backend passes the whole directory
 the reader (`OcrReader(weights_dir)`). The reader picks its own subdirectory (`easyocr/`) and never downloads
 anything on its own. A new model family only needs a new subdirectory, no new setting.
 
-| Used by | File in `weights/easyocr/` | Source | MD5 |
+| Used by | File in `weights/` | Source | MD5 |
 |---|---|---|---|
-| `vision/ocr` (text detection) | `craft_mlt_25k.pth` | [craft_mlt_25k.zip](https://github.com/JaidedAI/EasyOCR/releases/download/pre-v1.1.6/craft_mlt_25k.zip) | `2f8227d2def4037cdb3b34389dcf9ec1` |
-| `vision/ocr` (Russian and English text) | `cyrillic_g2.pth` | [cyrillic_g2.zip](https://github.com/JaidedAI/EasyOCR/releases/download/v1.6.1/cyrillic_g2.zip) | `19f85f43d9128a89ac21b8d6a06973fe` |
+| `vision/ocr` (text detection) | `easyocr/craft_mlt_25k.pth` | [craft_mlt_25k.zip](https://github.com/JaidedAI/EasyOCR/releases/download/pre-v1.1.6/craft_mlt_25k.zip) | `2f8227d2def4037cdb3b34389dcf9ec1` |
+| `vision/ocr` (Russian and English text) | `easyocr/cyrillic_g2.pth` | [cyrillic_g2.zip](https://github.com/JaidedAI/EasyOCR/releases/download/v1.6.1/cyrillic_g2.zip) | `19f85f43d9128a89ac21b8d6a06973fe` |
+| `text/trademark_consistency` | `trademark_consistency/model.json` | [model.json](https://github.com/carat-team/carat/raw/b02ffed22b34b1824f0b8838bd1bf6036f6f6a26/model.json) | `e48dde9b2e69401ffca5fac68e3c4516` |
 
 The quickest way to fetch both files is to let EasyOCR download them once:
 
@@ -344,71 +345,3 @@ return REVIEW for the affected photo; the final finding names its photo position
 An installed but broken model remains an operational ERROR from the runner,
 rather than being reported as an absent model. Geometry/color diagnostics and the
 cutout helper are retained for research and the follow-up photo-editing task.
-
-## Trademark consistency (criterion 28)
-
-Checks whether the declared trademark is consistent with the product name.
-
-- Check ID: `trademark_consistency`.
-- Algorithm version: 1; research model: ML v3-C.
-- Fields: `brand`, `fullName`.
-- Model: character TF-IDF, Multinomial Naive Bayes and Logistic Regression, with conservative decision rules.
-- Trained brand classes: 196.
-
-### Model weights
-
-Place `model.json` in `weights/trademark_consistency/` relative to the repository root.
-The parameters were exported from the original trusted Joblib artifact without retraining.
-The runtime module does not require scikit-learn or Joblib.
-
-- File size: approximately 80.97 MiB.
-- SHA256: `954baecc187c8a844f2a66ff9544c322364352f6eb1473ce3146e17a101a3be7`.
-- Source: project author; team storage download URL is pending. Obtain the artifact from the author until a team-approved download link is available.
-
-Do not commit weights, source datasets or private evaluation fixtures.
-The model is loaded lazily; missing weights result in `NOT_CHECKED`.
-
-### Usage
-
-From the repository root with the algorithms package installed:
-
-```python
-from pathlib import Path
-
-from carat_algorithms.core import ProductCard
-from carat_algorithms.text.trademark_consistency import TrademarkConsistencyCheck
-
-check = TrademarkConsistencyCheck(Path("weights"))
-result = check.run(ProductCard(brand="Chanel", full_name="Gucci Bloom"))
-print(result.model_dump())
-```
-
-The check is registered in `core/registry.py` and returns a standard `CheckResult`.
-
-### Evaluation
-
-The original ML v3-C processed 1,494,163 product records. Two manual evaluation samples contained 200 records, of which 171 had unambiguous labels. On those 171 records:
-
-| Metric | Value |
-| --- | ---: |
-| Automatic decision coverage | 44.44% |
-| Accuracy among automatic decisions | 100% (76/76) |
-| Mismatch precision | 100% (10/10) |
-| Mismatch recall | 34.48% (10/29) |
-| Mismatch F1 | 51.28% |
-
-These are experimental results on a limited evaluation set, not a guarantee of accuracy on the full catalog. The two samples were also used to compare candidate decision rules. Uncertain cases require manual review.
-
-### Validation
-
-- Original vs. portable model decision parity: 208/208 control cases.
-- Module tests: 16 passed.
-- Algorithms package: 368 tests and 100 subtests passed.
-- Ruff lint and Pyright passed for the algorithms package.
-- Full-stack testing through the running backend and frontend has not been performed.
-
-From `algorithms/`:
-
-```sh
-uv run --locked --all-extras pytest tests/text/trademark_consistency -q
-```

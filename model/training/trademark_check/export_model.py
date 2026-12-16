@@ -4,11 +4,11 @@ import argparse
 import base64
 import csv
 import hashlib
-import importlib.util
 import json
 from pathlib import Path
 
 import joblib
+from reference_v3c import TrademarkMLDetector
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
@@ -61,21 +61,21 @@ def export_parameters(artifact: dict, output: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--weights', type=Path, required=True)
-    parser.add_argument('--reference', type=Path, required=True, help='Original trusted trademark_ml.py')
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--manual', type=Path, action='append', required=True)
-    parser.add_argument('--decisions', type=Path, required=True, help='Local private parity fixture; never commit')
+    parser.add_argument('--manual', type=Path, action='append', default=[])
+    parser.add_argument('--decisions', type=Path, help='Local private parity fixture; never commit')
     args = parser.parse_args()
-    if args.output.exists() or args.decisions.exists():
+    if bool(args.manual) != bool(args.decisions):
+        parser.error('--manual and --decisions must be supplied together')
+    if args.output.exists() or (args.decisions and args.decisions.exists()):
         raise FileExistsError('Refusing to overwrite existing output')
-    # Only use the artifact produced by the user in the original environment.
+    # Only load trusted local artifacts; joblib uses pickle.
     artifact = joblib.load(args.weights)
-    spec = importlib.util.spec_from_file_location('reference_trademark', args.reference)
-    if spec is None or spec.loader is None:
-        raise ValueError('Reference module unavailable')
-    reference = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(reference)
-    detector = reference.TrademarkMLDetector(artifact)
+    if not args.manual:
+        export_parameters(artifact, args.output)
+        print('Model SHA256:', hashlib.sha256(args.output.read_bytes()).hexdigest())
+        return
+    detector = TrademarkMLDetector(artifact)
     pairs = []
     for path in args.manual:
         with path.open(encoding='utf-8-sig', newline='') as file:
