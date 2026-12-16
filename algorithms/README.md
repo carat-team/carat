@@ -249,10 +249,11 @@ family; docker mounts the same directory. The backend passes the whole directory
 the reader (`OcrReader(weights_dir)`). The reader picks its own subdirectory (`easyocr/`) and never downloads
 anything on its own. A new model family only needs a new subdirectory, no new setting.
 
-| Used by | File in `weights/easyocr/` | Source | MD5 |
+| Used by | File in `weights/` | Source | MD5 |
 |---|---|---|---|
-| `vision/ocr` (text detection) | `craft_mlt_25k.pth` | [craft_mlt_25k.zip](https://github.com/JaidedAI/EasyOCR/releases/download/pre-v1.1.6/craft_mlt_25k.zip) | `2f8227d2def4037cdb3b34389dcf9ec1` |
-| `vision/ocr` (Russian and English text) | `cyrillic_g2.pth` | [cyrillic_g2.zip](https://github.com/JaidedAI/EasyOCR/releases/download/v1.6.1/cyrillic_g2.zip) | `19f85f43d9128a89ac21b8d6a06973fe` |
+| `vision/ocr` (text detection) | `easyocr/craft_mlt_25k.pth` | [craft_mlt_25k.zip](https://github.com/JaidedAI/EasyOCR/releases/download/pre-v1.1.6/craft_mlt_25k.zip) | `2f8227d2def4037cdb3b34389dcf9ec1` |
+| `vision/ocr` (Russian and English text) | `easyocr/cyrillic_g2.pth` | [cyrillic_g2.zip](https://github.com/JaidedAI/EasyOCR/releases/download/v1.6.1/cyrillic_g2.zip) | `19f85f43d9128a89ac21b8d6a06973fe` |
+| `text/trademark_consistency` | `trademark_consistency/model.json` | [model.json](https://github.com/carat-team/carat/raw/b02ffed22b34b1824f0b8838bd1bf6036f6f6a26/model.json) | `e48dde9b2e69401ffca5fac68e3c4516` |
 
 The quickest way to fetch both files is to let EasyOCR download them once:
 
