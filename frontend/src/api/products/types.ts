@@ -18,6 +18,12 @@ export type ProductAttributes = {
 type ProductChanges = { [Key in keyof ProductAttributes]?: Nullable<ProductAttributes[Key]> };
 export type ProductRequestData = { attributes: ProductChanges };
 
+export type ProductPhotoResponse = {
+  id: string;
+  perspective: string;
+  packageId: Nullable<string>;
+};
+
 export type ProductStatusChange = {
   id: string;
   productId: string;
@@ -34,6 +40,7 @@ export type ProductResponse = {
   moderationId: Nullable<string>;
   id: string;
   attributes: Partial<ProductAttributes>;
+  photos: ProductPhotoResponse[];
 };
 
 export type CheckStatus = 'PASS' | 'WARNING' | 'REVIEW' | 'NOT_CHECKED' | 'ERROR';

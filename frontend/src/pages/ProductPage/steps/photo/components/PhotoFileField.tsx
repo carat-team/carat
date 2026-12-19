@@ -29,7 +29,9 @@ export const PhotoFileField = ({ file, onChange }: PhotoFileFieldProps) => {
           type="button"
           aria-label="Убрать файл"
           className="cursor-pointer text-gray-400 hover:text-foreground"
-          onClick={() => onChange(null)}
+          onClick={() => {
+            if (window.confirm('Убрать выбранное фото из формы?')) onChange(null);
+          }}
         >
           <IconX />
         </button>
