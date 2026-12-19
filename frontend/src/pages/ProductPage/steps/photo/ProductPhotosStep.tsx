@@ -23,11 +23,10 @@ export const ProductPhotosStep = () => {
     <Card className="flex flex-col gap-4">
       <h2 className="text-lg font-semibold uppercase">Фотоконтент</h2>
 
-      {fields.length === 0 && (
-        <p className="text-sm text-slate-500">
-          Фото пока не добавлены. Фотографии необязательны, но помогают проверке карточки.
-        </p>
-      )}
+      <p className="text-sm text-slate-500">
+        Здесь можно выбрать фото и посмотреть превью. При сохранении карточки фото пока не
+        загружаются.
+      </p>
 
       {fields.map((field, index) => (
         <div

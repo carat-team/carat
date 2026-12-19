@@ -19,3 +19,22 @@ type ProductChanges = { [Key in keyof ProductAttributes]?: Nullable<ProductAttri
 export type ProductRequestData = { attributes: ProductChanges };
 
 export type ProductResponse = { id: string; attributes: Partial<ProductAttributes> };
+
+export type CheckStatus = 'PASS' | 'WARNING' | 'REVIEW' | 'NOT_CHECKED' | 'ERROR';
+
+export interface CheckResult {
+  check_id: string;
+  status: CheckStatus;
+  reason_code: string;
+  explanation: string;
+  field_refs: string[];
+  algorithm_version: number;
+}
+
+export interface CheckRun {
+  id: string;
+  checkedAt: string;
+  product: { attributes: Partial<ProductAttributes>; photos: { id: string }[] };
+  results: CheckResult[];
+  resultsByField: Record<string, CheckResult[]>;
+}

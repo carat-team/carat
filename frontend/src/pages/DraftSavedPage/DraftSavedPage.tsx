@@ -44,7 +44,7 @@ export const DraftSavedPage = ({ productId }: DraftSavedPageProps) => {
           </dl>
         )}
 
-        <div className="flex flex-col justify-center gap-3 sm:flex-row">
+        <div className="flex flex-col justify-center gap-3 sm:flex-row sm:flex-wrap">
           <Button type="button" variant="outline" className="sm:w-56" onClick={() => navigate('/')}>
             Вернуться в каталог
           </Button>
@@ -55,6 +55,16 @@ export const DraftSavedPage = ({ productId }: DraftSavedPageProps) => {
               onClick={() => navigate(`/product/${productId}/info`)}
             >
               Редактировать карточку
+            </Button>
+          )}
+          {productId && (
+            <Button
+              type="button"
+              variant="outline"
+              className="sm:w-56"
+              onClick={() => navigate(`/product/${productId}/checks`)}
+            >
+              Перейти к проверкам
             </Button>
           )}
         </div>
