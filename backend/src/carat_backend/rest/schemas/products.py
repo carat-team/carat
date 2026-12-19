@@ -6,7 +6,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field, StringConstraints
 
-from carat_backend.domain.models import Product, ProductStatus
+from carat_backend.domain.models import Product, ProductStatus, ProductStatusChange
 from carat_backend.rest.schemas.common import ApiModel
 from carat_backend.rest.schemas.photos import PhotoOut, photo_url
 
@@ -56,6 +56,7 @@ class ProductOut(ApiModel):
     status: ProductStatus
     created_at: datetime
     updated_at: datetime
+    moderation_id: uuid.UUID | None
     attributes: dict[str, Any]
     photos: list[PhotoOut]
 
@@ -67,6 +68,7 @@ class ProductOut(ApiModel):
             status=product.status,
             created_at=product.created_at,
             updated_at=product.updated_at,
+            moderation_id=product.moderation_id,
             attributes=product.attributes,
             photos=[PhotoOut.from_domain(photo) for photo in product.photos],
         )
@@ -93,4 +95,42 @@ class ProductListItem(ApiModel):
             brand=product.attributes.get("brand"),
             created_at=product.created_at,
             photo_url=photo_url(product.photos[0]) if product.photos else None,
+        )
+
+
+class ModerationAction(ApiModel):
+    submission_id: uuid.UUID
+    comment: str | None = Field(default=None, max_length=2000)
+
+
+class ModerationSubmissionRef(ApiModel):
+    submission_id: uuid.UUID
+
+
+class ModerationRejection(ApiModel):
+    submission_id: uuid.UUID
+    reason: str = Field(min_length=1, max_length=2000)
+
+
+class ProductStatusHistoryOut(ApiModel):
+    id: uuid.UUID
+    product_id: uuid.UUID
+    from_status: ProductStatus | None
+    to_status: ProductStatus
+    submission_id: uuid.UUID | None
+    actor_id: uuid.UUID | None
+    comment: str | None
+    created_at: datetime
+
+    @classmethod
+    def from_domain(cls, change: ProductStatusChange) -> "ProductStatusHistoryOut":
+        return cls(
+            id=change.id,
+            product_id=change.product_id,
+            from_status=change.from_status,
+            to_status=change.to_status,
+            submission_id=change.submission_id,
+            actor_id=change.actor_id,
+            comment=change.comment,
+            created_at=change.created_at,
         )

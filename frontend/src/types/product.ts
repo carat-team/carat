@@ -1,3 +1,5 @@
+import type { Nullable } from './common';
+
 export type CardStatus = 'draft' | 'on_moderation' | 'published' | 'rejected';
 
 export type ProductState = 'ready_to_order_km';
@@ -26,7 +28,7 @@ export type ProductVolumeUnit = 'л' | 'мл' | 'г';
 export type ProductStandardNumber = 'ТР ТС 009/2011' | 'ТР ТС 029/2012' | 'ТР ТС 005/2011';
 
 export interface ProductVolume {
-  value: number | null;
+  value: Nullable<number>;
   unit: ProductVolumeUnit;
 }
 
@@ -56,10 +58,10 @@ export interface Product {
 
 export interface ProductListItem {
   id: string;
-  name: string | null;
+  name: Nullable<string>;
   status: CardStatus;
-  gtin: string | null;
-  brand: string | null;
+  gtin: Nullable<string>;
+  brand: Nullable<string>;
   createdAt: string;
-  photoUrl: string | null;
+  photoUrl: Nullable<string>;
 }

@@ -19,6 +19,7 @@ def get_checks(weights_dir: Path | None = None, *, check_config: CheckConfig | N
     from carat_algorithms.text.brand_value import BrandValueCheck
     from carat_algorithms.text.name_compliance import NameCompositionCheck
     from carat_algorithms.text.perfumery_type import PerfumeryTypeCheck
+    from carat_algorithms.text.trademark_consistency import TrademarkConsistencyCheck
     from carat_algorithms.text.volume import VolumeVsNameCheck
     from carat_algorithms.vision.background import BackgroundCheck
     from carat_algorithms.vision.barcode import BarcodeOnPhotoCheck
@@ -30,6 +31,7 @@ def get_checks(weights_dir: Path | None = None, *, check_config: CheckConfig | N
     return [
         GtinFormatCheck(),
         BrandValueCheck(checks_config.brand_value_config),
+        TrademarkConsistencyCheck(weights_dir),
         BarcodeOnPhotoCheck(),
         VolumeVsNameCheck(),
         ImageQualityCheck(),

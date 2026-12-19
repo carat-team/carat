@@ -19,7 +19,7 @@ export const Input = ({ className, id: passedId, label, ...props }: InputProps) 
       <input
         id={inputId}
         className={cn(
-          `w-full h-12 px-3.5 text-sm rounded-md border border-solid border-[#dde4e9] bg-white text-foreground outline-none transition-all
+          `w-full h-12 px-3.5 text-sm rounded-md border border-solid border-gray-200 bg-white text-foreground outline-none transition-all
           focus:border-gray-400
           disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400`,
           className,

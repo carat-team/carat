@@ -1,11 +1,8 @@
+import { PRODUCT_GROUP } from './constants';
 import type { ProductListItem } from '@/types';
 import { IconChartBar, IconPencil } from '@tabler/icons-react';
 import { Link } from 'wouter';
-import {
-  PRODUCT_ACTION_LINK_CLASS,
-  PRODUCT_GROUP_LABEL,
-  PRODUCT_STATUS_DEFINITIONS,
-} from './productCatalog.constants';
+import { PRODUCT_ACTION_LINK_CLASS, PRODUCT_STATUS_DEFINITIONS } from './productCatalog.constants';
 
 type ProductCatalogProps = {
   products: readonly ProductListItem[];
@@ -31,7 +28,7 @@ export const ProductCatalog = ({ products }: ProductCatalogProps) => (
               </span>
             </div>
             <p className="text-sm wrap-anywhere text-slate-600">
-              Товарная группа: {PRODUCT_GROUP_LABEL} · Бренд: {product.brand || 'не указан'}
+              Товарная группа: {PRODUCT_GROUP} · Бренд: {product.brand || 'не указан'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 sm:shrink-0">

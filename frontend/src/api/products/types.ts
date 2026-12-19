@@ -1,4 +1,5 @@
 import type { ProductVolumeUnit } from '@/types';
+import type { Nullable } from '@/types/common';
 
 export type ProductAttributes = {
   fullName: string;
@@ -14,7 +15,7 @@ export type ProductAttributes = {
   standardNumber: string[];
 };
 
-type ProductChanges = { [Key in keyof ProductAttributes]?: ProductAttributes[Key] | null };
+type ProductChanges = { [Key in keyof ProductAttributes]?: Nullable<ProductAttributes[Key]> };
 export type ProductRequestData = { attributes: ProductChanges };
 
 export type ProductResponse = { id: string; attributes: Partial<ProductAttributes> };

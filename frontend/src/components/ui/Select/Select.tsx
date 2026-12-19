@@ -2,12 +2,7 @@ import { cn } from '@/utils/cn';
 import * as SelectPrimitive from '@radix-ui/react-select';
 import { IconCheck, IconChevronDown, IconChevronUp } from '@tabler/icons-react';
 import { useId, type ComponentProps } from 'react';
-
-export type SelectOption = {
-  value: string;
-  label: string;
-  disabled?: boolean;
-};
+import type { SelectOption } from './types';
 
 type SelectProps = Omit<
   ComponentProps<typeof SelectPrimitive.Trigger>,
@@ -59,7 +54,7 @@ export const Select = ({
           {...props}
           id={selectId}
           className={cn(
-            `flex w-full h-12 items-center justify-between gap-2 px-3.5 text-left text-sm rounded-md border border-solid border-[#dde4e9] bg-white text-foreground outline-none transition-all
+            `flex w-full h-12 items-center justify-between gap-2 px-3.5 text-left text-sm rounded-md border border-solid border-gray-200 bg-white text-foreground outline-none transition-all
             focus:border-gray-400 data-[state=open]:border-gray-400 data-[placeholder]:text-gray-400
             disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400`,
             className,
@@ -78,7 +73,7 @@ export const Select = ({
             position="popper"
             align="start"
             sideOffset={4}
-            className="z-50 max-h-(--radix-select-content-available-height) w-(--radix-select-trigger-width) overflow-hidden rounded-md border border-solid border-[#dde4e9] bg-white text-foreground shadow-md"
+            className="z-50 max-h-(--radix-select-content-available-height) w-(--radix-select-trigger-width) overflow-hidden rounded-md border border-solid border-gray-200 bg-white text-foreground shadow-md"
           >
             <SelectPrimitive.ScrollUpButton className="flex justify-center py-1 text-gray-400">
               <IconChevronUp />
