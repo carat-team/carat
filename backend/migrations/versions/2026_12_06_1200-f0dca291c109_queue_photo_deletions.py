@@ -16,6 +16,7 @@ def upgrade() -> None:
     op.create_table(
         "photo_deletions",
         sa.Column("object_key", sa.String(255), primary_key=True),
+        sa.Column("failures", sa.Integer(), server_default="0", nullable=False),
         sa.Column("retry_after", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
     )
     op.create_index("ix_photo_deletions_retry_after", "photo_deletions", ["retry_after"])

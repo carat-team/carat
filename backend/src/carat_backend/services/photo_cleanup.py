@@ -1,13 +1,24 @@
 import logging
 from datetime import UTC, datetime, timedelta
+from time import monotonic
+
+from minio.error import S3Error
 
 from carat_backend.storage.database import SessionFactory
 from carat_backend.storage.object_store import PhotoObjectStore
 from carat_backend.storage.repositories.photo_deletions import PhotoDeletionRepository
 
 logger = logging.getLogger(__name__)
-BATCH_SIZE = 20
+DRAIN_SECONDS = 10
+MAX_BACKOFF_EXPONENT = 6
 ORPHAN_GRACE = timedelta(days=1)
+
+
+def cleanup_error_code(error: Exception) -> str:
+    # Exception messages and tracebacks may contain object keys or SQL parameters.
+    if isinstance(error, S3Error) and error.code:
+        return error.code
+    return type(error).__name__
 
 
 class PhotoCleanupService:
@@ -25,20 +36,28 @@ class PhotoCleanupService:
                 with self._session_factory.begin() as session:
                     PhotoDeletionRepository(session).enqueue_orphans(keys)
             self._cursor = cursor
-        except Exception:
-            logger.warning("Photo orphan scan failed; will retry")
+        except Exception as error:
+            logger.warning("Photo orphan scan failed (%s); will retry", cleanup_error_code(error))
 
-        for _ in range(BATCH_SIZE):
+        deadline = monotonic() + DRAIN_SECONDS
+        while monotonic() < deadline:
             with self._session_factory.begin() as session:
                 queue = PhotoDeletionRepository(session)
-                key = queue.claim_next()
-                if key is None:
+                job = queue.claim_next()
+                if job is None:
                     return
+                key, failures = job
                 if not queue.is_linked(key):
                     try:
                         self._store.delete(key)
-                    except Exception:
-                        logger.warning("Photo storage deletion failed; will retry")
-                        queue.postpone(key, self._retry_delay)
+                    except Exception as error:
+                        delay = self._retry_delay * (2 ** min(failures, MAX_BACKOFF_EXPONENT))
+                        queue.postpone(key, delay)
+                        logger.warning(
+                            "Photo deletion failed (%s), attempt %d; retry in %d seconds",
+                            cleanup_error_code(error),
+                            failures + 1,
+                            delay.total_seconds(),
+                        )
                         continue
                 queue.finish(key)

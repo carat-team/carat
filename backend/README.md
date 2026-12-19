@@ -59,7 +59,7 @@ Settings come from two places:
 | `API_KEY` | env | empty | Optional. A service that sends it in the `X-API-Key` header gets in without a login. Empty switches this way off |
 | `[photos] max_size_mb` | TOML | `10` | Larger uploads are rejected with 422 |
 | `[photos] cleanup_interval_seconds` | TOML | `30` | Delay before the first cleanup cycle and between cycles |
-| `[photos] cleanup_retry_seconds` | TOML | `300` | Minimum delay before retrying a failed S3 deletion |
+| `[photos] cleanup_retry_seconds` | TOML | `300` | Initial retry delay for a failed S3 deletion; doubles up to 64 times this value |
 | `[checks] concurrency` | TOML | `2` | How many cards can run their checks at the same time |
 | `[tokens] access_token_minutes` | TOML | `15` | How long an access token stays valid |
 | `[tokens] refresh_token_days` | TOML | `7` | How long a refresh token stays valid; each refresh issues a new one up to `session_max_days` |
@@ -88,9 +88,11 @@ back, stop accepting uploads and deletes and drain the queue.
 
 FastAPI starts one background task per backend process at startup and cancels it at shutdown.
 `PhotoCleanupService` runs outside request handlers in the thread pool. It handles both card and photo
-deletions, including jobs left by an earlier process. Each cycle processes up to 20 due jobs. Workers lock
-one job at a time and skip locked rows. Failed deletes stay queued, and a missing key counts as success.
-Logs omit object keys and card data.
+deletions, including jobs left by an earlier process. After scanning, each worker claims one due job at
+a time, skipping locked rows. It stops when no jobs are ready or 10 seconds have elapsed, finishing any
+in-flight deletion. A missing key counts as success. The queue persists the failure count across restarts.
+By default, retries wait 5, 10, 20, 40, 80, 160 and then 320 minutes between attempts. Failures are logged
+by S3 code or exception type, without exception messages, object keys or card data.
 
 Use a dedicated bucket for each database. Each cycle also scans up to 1,000 objects under `products/`,
 resuming after the last key and restarting at the beginning after a full pass or restart. The worker needs

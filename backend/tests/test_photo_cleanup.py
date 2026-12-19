@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from minio import Minio
 from minio.datatypes import Object
+from minio.error import S3Error
 from PIL import Image
 from sqlalchemy import select
 
@@ -103,3 +104,45 @@ def test_delete_commits_metadata_and_retries_object_cleanup(
         actual_store.get(key)
     with factory.begin() as session:
         assert session.scalar(select(PhotoDeletionRow)) is None
+
+
+def test_retry_delay_grows_across_restarts_and_logs_only_the_code(
+    client: TestClient, database_url: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    factory = create_session_factory(database_url)
+    key = "products/private-photo.jpg"
+    with factory.begin() as session:
+        PhotoDeletionRepository(session).enqueue([key])
+    store = Mock(spec=PhotoObjectStore)
+    store.old_photo_keys.side_effect = TimeoutError(key)
+    store.delete.side_effect = S3Error(Mock(), "AccessDenied", key, key, None, None)
+    for attempt, seconds in enumerate([300, 600, 1200, 2400, 4800, 9600, 19200, 19200], start=1):
+        before = datetime.now(UTC)
+        PhotoCleanupService(factory, store, retry_seconds=300).run_once()
+        with factory.begin() as session:
+            job = session.get(PhotoDeletionRow, key)
+            assert job is not None
+            assert job.failures == attempt
+            delay = timedelta(seconds=seconds)
+            assert before + delay <= job.retry_after <= datetime.now(UTC) + delay
+            job.retry_after = before
+    assert "AccessDenied" in caplog.text
+    assert "TimeoutError" in caplog.text
+    assert key not in caplog.text
+
+
+def test_cleanup_stops_at_deadline_then_drains_more_than_twenty_jobs(client: TestClient, database_url: str) -> None:
+    factory = create_session_factory(database_url)
+    keys = [f"products/{i}.jpg" for i in range(25)]
+    with factory.begin() as session:
+        PhotoDeletionRepository(session).enqueue(keys)
+    store = Mock(spec=PhotoObjectStore)
+    store.old_photo_keys.return_value = ([], None)
+    worker = PhotoCleanupService(factory, store, retry_seconds=300)
+    with patch("carat_backend.services.photo_cleanup.monotonic", side_effect=[0, 1, 10]):
+        worker.run_once()
+    assert store.delete.call_count == 1
+    with patch("carat_backend.services.photo_cleanup.monotonic", return_value=0):
+        worker.run_once()
+    assert store.delete.call_count == len(keys)
+    assert {call.args[0] for call in store.delete.call_args_list} == set(keys)

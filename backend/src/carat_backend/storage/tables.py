@@ -87,6 +87,7 @@ class PhotoDeletionRow(Base):
     __tablename__ = "photo_deletions"
 
     object_key: Mapped[str] = mapped_column(String(255), primary_key=True)
+    failures: Mapped[int] = mapped_column(Integer, server_default="0")
     retry_after: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
 
 

@@ -10,6 +10,7 @@ from carat_backend.bootstrap import build_services
 from carat_backend.rest.errors import register_error_handlers
 from carat_backend.rest.routers import auth, checks, health, photos, products, users
 from carat_backend.rest.security import require_access
+from carat_backend.services.photo_cleanup import cleanup_error_code
 from carat_backend.settings import Settings, get_settings
 
 MIN_JWT_SECRET_LENGTH = 32
@@ -31,8 +32,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await asyncio.sleep(cleanup_interval)
             try:
                 await run_in_threadpool(services.photo_cleanup.run_once)
-            except Exception:
-                logger.warning("Photo cleanup cycle failed; will retry")
+            except Exception as error:
+                logger.warning("Photo cleanup cycle failed (%s); will retry", cleanup_error_code(error))
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
