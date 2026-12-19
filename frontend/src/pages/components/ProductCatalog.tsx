@@ -1,18 +1,22 @@
+import { ProductStatusHistory } from './ProductStatusHistory';
 import { PRODUCT_GROUP } from './constants';
 import type { ProductListItem } from '@/types';
-import { IconChartBar, IconPencil } from '@tabler/icons-react';
+import { IconChartBar, IconPencil, IconTrash } from '@tabler/icons-react';
 import { Link } from 'wouter';
-import { PRODUCT_ACTION_LINK_CLASS, PRODUCT_STATUS_DEFINITIONS } from './productCatalog.constants';
+import { PRODUCT_ACTION_LINK_CLASS } from './productCatalog.constants';
 
 type ProductCatalogProps = {
+  isAdmin: boolean;
   products: readonly ProductListItem[];
 };
 
-export const ProductCatalog = ({ products }: ProductCatalogProps) => (
+export const ProductCatalog = ({ products, isAdmin }: ProductCatalogProps) => (
   <ul className="mt-5 grid gap-3">
     {products.map((product) => {
+      const actionLabel =
+        isAdmin && product.status === 'on_moderation' ? 'Рассмотреть' : 'Результаты';
       const name = product.name || 'Без наименования';
-      const status = PRODUCT_STATUS_DEFINITIONS[product.status];
+
       return (
         <li
           key={product.id}
@@ -21,11 +25,7 @@ export const ProductCatalog = ({ products }: ProductCatalogProps) => (
           <div className="min-w-0 space-y-2">
             <div className="flex flex-wrap items-start gap-2">
               <h3 className="font-semibold wrap-anywhere">{name}</h3>
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${status.className}`}
-              >
-                {status.label}
-              </span>
+              <ProductStatusHistory product={product} />
             </div>
             <p className="text-sm wrap-anywhere text-slate-600">
               Товарная группа: {PRODUCT_GROUP} · Бренд: {product.brand || 'не указан'}
@@ -34,11 +34,11 @@ export const ProductCatalog = ({ products }: ProductCatalogProps) => (
           <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
             <Link
               href={`/product/${product.id}/checks`}
-              aria-label={`Результаты проверки: ${name}`}
+              aria-label={`${actionLabel}: ${name}`}
               className={`${PRODUCT_ACTION_LINK_CLASS} bg-primary hover:brightness-95`}
             >
               <IconChartBar aria-hidden="true" />
-              Результаты
+              {actionLabel}
             </Link>
             <Link
               href={`/product/${product.id}/registration`}
@@ -48,6 +48,15 @@ export const ProductCatalog = ({ products }: ProductCatalogProps) => (
               <IconPencil aria-hidden="true" />
               Открыть
             </Link>
+            <button
+              type="button"
+              disabled
+              title="Удаление карточки пока недоступно"
+              aria-label={`Удаление карточки пока недоступно: ${name}`}
+              className="grid size-10 cursor-not-allowed place-items-center rounded-md border border-gray-200 text-gray-400"
+            >
+              <IconTrash size={19} aria-hidden="true" />
+            </button>
           </div>
         </li>
       );

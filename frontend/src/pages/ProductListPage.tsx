@@ -11,7 +11,9 @@ type CatalogState =
   | { status: 'error'; message: string }
   | { status: 'ready'; products: ProductListItem[] };
 
-export const ProductListPage = () => {
+type ProductListPageProps = { isAdmin: boolean };
+
+export const ProductListPage = ({ isAdmin }: ProductListPageProps) => {
   const [, navigate] = useLocation();
   const [catalog, setCatalog] = useState<CatalogState>({ status: 'loading' });
   const [request, setRequest] = useState(0);
@@ -60,11 +62,22 @@ export const ProductListPage = () => {
         </div>
 
         <Card as="section">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-semibold uppercase">Карточки товаров</h2>
 
             {catalog.status === 'ready' && (
-              <span className="text-xs text-slate-500">Всего: {catalog.products.length}</span>
+              <div className="flex flex-wrap items-center gap-3 text-xs">
+                {isAdmin && (
+                  <span className="rounded-full bg-sky-50 px-3 py-1 font-medium text-sky-900">
+                    На модерации:{' '}
+                    {
+                      catalog.products.filter((product) => product.status === 'on_moderation')
+                        .length
+                    }
+                  </span>
+                )}
+                <span className="text-slate-500">Всего: {catalog.products.length}</span>
+              </div>
             )}
           </div>
 
@@ -87,7 +100,7 @@ export const ProductListPage = () => {
             <p className="mt-8 text-sm text-slate-500">Карточек пока нет.</p>
           )}
           {catalog.status === 'ready' && catalog.products.length > 0 && (
-            <ProductCatalog products={catalog.products} />
+            <ProductCatalog isAdmin={isAdmin} products={catalog.products} />
           )}
         </Card>
       </Container>

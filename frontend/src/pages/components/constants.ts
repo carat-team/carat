@@ -8,3 +8,5 @@ export const STATUS_LABELS: Record<CardStatus, string> = {
   published: 'Опубликована',
   rejected: 'Отклонена',
 };
+
+export const MODERATION_REASON_LIMIT = 2000;

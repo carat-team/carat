@@ -1,9 +1,11 @@
 import { productErrorMessage, productsApi } from '@/api/products';
 import { Container } from '@/components/ui';
+import type { CardStatus } from '@/types';
+import { STATUS_LABELS } from '../components/constants';
 import { useEffect, useState } from 'react';
 import { FormProvider } from 'react-hook-form';
 import { Redirect, Route, Switch, useLocation, useRoute } from 'wouter';
-import { ProductPageFooter, ProductStepper } from './components';
+import { ProductEditPrompt, ProductPageFooter, ProductStepper } from './components';
 import { PRODUCT_STEPS } from './constants';
 import { attributesToForm, formToAttributes } from './form/attributes';
 import { useProductForm } from './form/useProductForm';
@@ -15,6 +17,9 @@ type ProductPageProps = {
 export const ProductPage = ({ productId }: ProductPageProps) => {
   const form = useProductForm();
   const { reset, handleSubmit, formState } = form;
+  const [status, setStatus] = useState<CardStatus>('draft');
+  const [editing, setEditing] = useState(false);
+  const readOnly = !editing && (status === 'published' || status === 'on_moderation');
   const [loading, setLoading] = useState(Boolean(productId));
   const [loadError, setLoadError] = useState('');
   const [saveError, setSaveError] = useState('');
@@ -27,8 +32,10 @@ export const ProductPage = ({ productId }: ProductPageProps) => {
 
     productsApi
       .getProduct(productId, controller.signal)
-      .then(({ attributes }) => {
-        if (!controller.signal.aborted) reset(attributesToForm(attributes));
+      .then(({ attributes, status }) => {
+        if (controller.signal.aborted) return;
+        setStatus(status);
+        reset(attributesToForm(attributes));
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
@@ -50,7 +57,10 @@ export const ProductPage = ({ productId }: ProductPageProps) => {
         ? await productsApi.updateProduct(productId, productData)
         : await productsApi.createProduct(productData);
       navigate(`~/product/${product.id}/saved`, {
-        state: { draftProductName: productData.attributes.fullName ?? '' },
+        state: {
+          statusLabel: STATUS_LABELS[product.status],
+          draftProductName: productData.attributes.fullName ?? '',
+        },
       });
     } catch (error) {
       setSaveError(productErrorMessage(error, 'Не удалось сохранить карточку. Повторите попытку.'));
@@ -83,7 +93,11 @@ export const ProductPage = ({ productId }: ProductPageProps) => {
             <div className="flex flex-col gap-2">
               <h1 className="text-3xl font-semibold leading-tight">{currentStep.title}</h1>
 
-              <p className="text-sm text-slate-500">{currentStep.subtitle}</p>
+              {readOnly ? (
+                <ProductEditPrompt status={status} onConfirm={() => setEditing(true)} />
+              ) : (
+                <p className="text-sm text-slate-500">{currentStep.subtitle}</p>
+              )}
             </div>
             <ProductStepper />
           </Container>
@@ -93,7 +107,9 @@ export const ProductPage = ({ productId }: ProductPageProps) => {
               <Route key={id} path={`/${id}`}>
                 <main>
                   <Container>
-                    <Component />
+                    <fieldset disabled={readOnly || formState.isSubmitting} className="min-w-0">
+                      <Component />
+                    </fieldset>
                   </Container>
                 </main>
               </Route>
@@ -117,7 +133,7 @@ export const ProductPage = ({ productId }: ProductPageProps) => {
             prevLabel={prevStep?.title ?? 'Каталог'}
             nextHref={nextHref}
             nextLabel={nextStep?.title}
-            onSave={index >= 0 ? save : undefined}
+            onSave={!readOnly && index >= 0 ? save : undefined}
             saving={formState.isSubmitting}
             saveLabel={isLastStep ? 'Сохранить карточку' : 'Сохранить черновик'}
           />

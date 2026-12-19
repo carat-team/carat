@@ -1,7 +1,13 @@
 import type { ProductListItem } from '@/types';
 import { isAxiosError } from 'axios';
 import { apiClient } from '../client';
-import type { CheckResult, CheckRun, ProductRequestData, ProductResponse } from './types';
+import type {
+  CheckResult,
+  CheckRun,
+  ProductRequestData,
+  ProductStatusChange,
+  ProductResponse,
+} from './types';
 
 export const productsApi = {
   listProducts: async (signal: AbortSignal) => {
@@ -15,6 +21,45 @@ export const productsApi = {
       {
         signal,
       },
+    );
+    return response.data;
+  },
+
+  getStatusHistory: async (id: string, signal: AbortSignal) => {
+    const response = await apiClient.get<ProductStatusChange[]>(
+      `/api/products/${encodeURIComponent(id)}/status-history`,
+      { signal },
+    );
+    return response.data;
+  },
+
+  submitProduct: async (id: string) => {
+    const response = await apiClient.post<ProductResponse>(
+      `/api/products/${encodeURIComponent(id)}/submit`,
+    );
+    return response.data;
+  },
+
+  approveProduct: async (id: string, submissionId: string, comment?: string) => {
+    const response = await apiClient.post<ProductResponse>(
+      `/api/products/${encodeURIComponent(id)}/approve`,
+      { submissionId, comment },
+    );
+    return response.data;
+  },
+
+  rejectProduct: async (id: string, submissionId: string, reason: string) => {
+    const response = await apiClient.post<ProductResponse>(
+      `/api/products/${encodeURIComponent(id)}/reject`,
+      { submissionId, reason },
+    );
+    return response.data;
+  },
+
+  withdrawProduct: async (id: string, submissionId: string) => {
+    const response = await apiClient.post<ProductResponse>(
+      `/api/products/${encodeURIComponent(id)}/withdraw`,
+      { submissionId },
     );
     return response.data;
   },
@@ -49,7 +94,10 @@ export const productsApi = {
 } as const;
 
 export const productErrorMessage = (error: unknown, fallback: string) => {
-  if (!isAxiosError<{ fields?: Record<string, string> }>(error)) return fallback;
+  if (!isAxiosError<{ fields?: Record<string, string>; detail?: string }>(error)) return fallback;
   const fields = error.response?.data?.fields;
-  return fields ? Object.values(fields).join(' ') || fallback : fallback;
+  if (fields) return Object.values(fields).join(' ') || fallback;
+  const detail = error.response?.data?.detail;
+
+  return error.response?.status === 409 && typeof detail === 'string' ? detail : fallback;
 };
