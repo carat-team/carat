@@ -5,6 +5,8 @@ from collections.abc import Iterator
 from datetime import datetime
 from itertools import islice
 
+import certifi
+import urllib3
 from minio import Minio
 from minio.datatypes import Object
 from minio.error import S3Error
@@ -92,6 +94,28 @@ class PhotoObjectStore:
                 if error.code not in _BUCKET_RACE_CODES:
                     raise
         self._bucket_ready = True
+
+
+def create_bounded_s3_client(settings: ObjectStorageSettings, timeout_seconds: int) -> Minio:
+    http_client = urllib3.PoolManager(
+        timeout=urllib3.Timeout(connect=timeout_seconds, read=timeout_seconds),
+        # No retries: the default client retries with backoff, which is minutes for an unreachable endpoint
+        retries=urllib3.Retry(total=0),
+        cert_reqs="CERT_REQUIRED",
+        ca_certs=certifi.where(),
+    )
+    return Minio(
+        endpoint=settings.endpoint,
+        access_key=settings.access_key,
+        secret_key=settings.secret_key,
+        secure=settings.secure,
+        http_client=http_client,
+    )
+
+
+def create_cleanup_store(settings: ObjectStorageSettings, timeout_seconds: int) -> PhotoObjectStore:
+    # Cleanup holds a row lock during DELETE. Only the queue should retry a failed request.
+    return PhotoObjectStore(create_bounded_s3_client(settings, timeout_seconds), settings.bucket)
 
 
 def create_photo_object_store(settings: ObjectStorageSettings) -> PhotoObjectStore:

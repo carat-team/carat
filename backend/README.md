@@ -59,6 +59,7 @@ Settings come from two places:
 | `API_KEY` | env | empty | Optional. A service that sends it in the `X-API-Key` header gets in without a login. Empty switches this way off |
 | `[photos] max_size_mb` | TOML | `10` | Larger uploads are rejected with 422 |
 | `[photos] cleanup_interval_seconds` | TOML | `30` | Delay before the first cleanup cycle and between cycles |
+| `[photos] cleanup_timeout_seconds` | TOML | `3` | S3 connect and read timeouts for cleanup only. No HTTP retries; failed deletes stay in the queue |
 | `[photos] cleanup_retry_seconds` | TOML | `300` | Initial retry delay for a failed S3 deletion; doubles up to 64 times this value |
 | `[checks] concurrency` | TOML | `2` | How many cards can run their checks at the same time |
 | `[tokens] access_token_minutes` | TOML | `15` | How long an access token stays valid |

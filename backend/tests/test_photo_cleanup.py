@@ -1,9 +1,12 @@
 import io
 import uuid
 from datetime import UTC, datetime, timedelta
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Event, Thread
 from unittest.mock import Mock, patch
 
 import pytest
+import urllib3
 from fastapi.testclient import TestClient
 from minio import Minio
 from minio.datatypes import Object
@@ -15,7 +18,7 @@ from carat_backend.domain.errors import PhotoObjectMissingError
 from carat_backend.services.photo_cleanup import PhotoCleanupService
 from carat_backend.settings import ObjectStorageSettings
 from carat_backend.storage.database import create_session_factory
-from carat_backend.storage.object_store import PhotoObjectStore, create_photo_object_store
+from carat_backend.storage.object_store import PhotoObjectStore, create_cleanup_store, create_photo_object_store
 from carat_backend.storage.repositories.photo_deletions import PhotoDeletionRepository
 from carat_backend.storage.tables import PhotoDeletionRow
 
@@ -146,3 +149,36 @@ def test_cleanup_stops_at_deadline_then_drains_more_than_twenty_jobs(client: Tes
         worker.run_once()
     assert store.delete.call_count == len(keys)
     assert {call.args[0] for call in store.delete.call_args_list} == set(keys)
+
+
+def test_cleanup_does_not_retry_a_stalled_delete(storage_settings: ObjectStorageSettings) -> None:
+    release = Event()
+    requests: list[str] = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            # MinIO resolves the bucket region before the first deletion.
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"<LocationConstraint>us-east-1</LocationConstraint>")
+
+        def do_DELETE(self) -> None:
+            requests.append(self.path)
+            release.wait(timeout=5)
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            settings = storage_settings.model_copy(
+                update={"endpoint": f"127.0.0.1:{server.server_port}", "secure": False}
+            )
+            store = create_cleanup_store(settings, timeout_seconds=1)
+            with pytest.raises(urllib3.exceptions.MaxRetryError) as error:
+                store.delete("products/stalled.jpg")
+            assert isinstance(error.value.reason, urllib3.exceptions.ReadTimeoutError)
+            assert len(requests) == 1
+        finally:
+            release.set()
+            server.shutdown()
+            thread.join()
