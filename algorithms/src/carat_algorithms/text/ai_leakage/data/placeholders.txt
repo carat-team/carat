@@ -1,0 +1,15 @@
+# Unfilled template fragments (Cogniflex T4). English from Cogniflex, Russian added.
+# One regular expression per line, matched against normalized text (see patterns.py).
+
+\[(?:insert|your|company|client|product|name|date|topic|brand|website|url|email|phone|address|x)\b[^\]]*\]
+\[[^\]\n]*(?:name|here|date|address|number)\]
+<(?:your|insert)[^>\n]*>
+\((?:insert|add)[^)\n]*\)
+\b(?:[a-z0-9._%+-]+@)?example\.(?:com|org|net)\b
+\blorem ipsum\b
+\[(?:вставьте|укажите|введите|добавьте|ваш\w*|название|наименование|бренд|марка|товар|продукт|объем|дата|имя|цена|артикул)\b[^\]]*\]
+\[[^\]\n]*(?:здесь|сюда)\]
+<(?:ваш|вставьте|укажите|введите)[^>\n]*>
+\((?:вставьте|укажите|добавьте|введите)[^)\n]*\)
+\{\{? ?[^\W\d][\w ]{0,30}\}\}?
+\b(?:x{2,}|х{2,}) ?(?:ml|мл|g|г|l|л)\b

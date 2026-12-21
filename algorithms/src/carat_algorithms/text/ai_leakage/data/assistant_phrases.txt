@@ -1,0 +1,21 @@
+# Self-reference, refusal and knowledge-cutoff phrases (Cogniflex T1, T3). English from Cogniflex, Russian added.
+# One regular expression per line, matched against normalized text (see patterns.py).
+
+\bas an? (?:ai|artificial intelligence)(?: language)?(?: model| assistant)?\b
+\bas a (?:large )?language model\b
+\bi(?:'m| am) (?:just )?(?:an? )?(?:ai|(?:large )?language model)\b
+\b(?:i(?:'m| am)|as) (?:chatgpt|gpt-?\d\w*|gemini|an openai)\b
+\bi(?:'m| am)?\s+(?:sorry,?\s+)?(?:but\s+)?(?:i\s+)?can(?:no|')?t\s+(?:fulfil|fulfill|assist|provide|help|comply|complete)\b
+\bi (?:don't|do not) have (?:personal opinions|personal experiences|feelings)\b
+\bas of my (?:last (?:knowledge )?update|knowledge cutoff|training data)\b
+\bmy (?:knowledge cutoff|training data|last knowledge update)\b
+\bi (?:don't|do not|cannot|can't) (?:have access to (?:real-time|current)|browse the internet|access the internet)
+\b(?:я|как)(?: -)? (?:больш\w+ )?языков\w+ модел\w+
+\bя являюсь (?:больш\w+ )?(?:языков\w+ модел\w+|ии|искусственн\w+ интеллект\w*|нейросет\w+)
+\b(?:я|как) (?:ии|искусственн\w+ интеллект\w*)(?:[- ](?:ассистент|помощник|модел)\w*)?\b
+\bкак (?:виртуальн|цифров)\w+ (?:ассистент|помощник)\w*
+\b(?:я|как) (?:chatgpt|gpt-?\d\w*|gigachat|гигачат|yandexgpt|gemini)\b
+\b(?:к сожалению,? |извините,? (?:но )?)?я не могу (?:помочь|выполнить|предоставить|сгенерировать|создать|написать|ответить)\b
+\bна момент (?:моего )?последнего обновления\b
+\bмои (?:знания|данные) (?:ограничен|актуальн)\w*
+\bу меня нет доступа к (?:интернету|сети|актуальн\w+)
