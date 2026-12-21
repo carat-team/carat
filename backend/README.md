@@ -58,6 +58,9 @@ Settings come from two places:
 | `JWT_SECRET` | env | empty | Signs the login tokens, at least 32 characters. Required: the backend refuses to start without it. Generate one with `openssl rand -hex 32` |
 | `API_KEY` | env | empty | Optional. A service that sends it in the `X-API-Key` header gets in without a login. Empty switches this way off |
 | `[photos] max_size_mb` | TOML | `10` | Larger uploads are rejected with 422 |
+| `[photos] cleanup_interval_seconds` | TOML | `30` | Delay before the first cleanup cycle and between cycles |
+| `[photos] cleanup_timeout_seconds` | TOML | `3` | S3 connect and read timeouts for cleanup only. No HTTP retries; failed deletes stay in the queue |
+| `[photos] cleanup_retry_seconds` | TOML | `300` | Initial retry delay for a failed S3 deletion; doubles up to 64 times this value |
 | `[checks] concurrency` | TOML | `2` | How many cards can run their checks at the same time |
 | `[tokens] access_token_minutes` | TOML | `15` | How long an access token stays valid |
 | `[tokens] refresh_token_days` | TOML | `7` | How long a refresh token stays valid; each refresh issues a new one up to `session_max_days` |
@@ -77,6 +80,28 @@ Each model family reads its own subdirectory of `WEIGHTS_DIR` (`easyocr/`), so a
 check result format and the 422 validation error. Agree changes with the frontend team first.
 
 ## Database and migrations
+
+### Photo removal (Taiga #109)
+
+DELETE removes the card or photo metadata and queues its object keys in `photo_deletions` in one transaction.
+The API returns 204 after commit. Apply the migration before starting the updated backend. Before rolling
+back, stop accepting uploads and deletes and drain the queue.
+
+FastAPI starts one background task per backend process at startup and cancels it at shutdown.
+`PhotoCleanupService` runs outside request handlers in the thread pool. It handles both card and photo
+deletions, including jobs left by an earlier process. After scanning, each worker claims one due job at
+a time, skipping locked rows. It stops when no jobs are ready or 10 seconds have elapsed, finishing any
+in-flight deletion. A missing key counts as success. The queue persists the failure count across restarts.
+By default, retries wait 5, 10, 20, 40, 80, 160 and then 320 minutes between attempts. Failures are logged
+by S3 code or exception type, without exception messages, object keys or card data.
+
+Use a dedicated bucket for each database. Each cycle also scans up to 1,000 objects under `products/`,
+resuming after the last key and restarting at the beginning after a full pass or restart. The worker needs
+ListBucket access to this prefix. It only queues unreferenced `products/<uuid>/<uuid>.<jpg|png|webp>`
+objects older than 24 hours to allow uploads to finish. It checks references again before deleting.
+Listing failures do not prevent queued deletions.
+
+### Card storage
 
 Cards use an EAV layout: `products` holds one row per card (id, status, timestamps), `product_attributes` one row
 per filled attribute (`attribute_key` is the API field name, `value_json` its JSON value), and `product_photos`
