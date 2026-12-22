@@ -11,7 +11,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Protocol, cast
 
-WEIGHTS_SUBDIRECTORY = "perfume_type_classifier"
+WEIGHTS_SUBDIRECTORY = "perfume-type-classifier"
 WEIGHTS_FILENAME = "model.json"
 TOKEN_PATTERN = r"(?u)[\w/]+"
 _LATIN_TO_CYRILLIC = str.maketrans(dict(zip("aeopcxykmthbu", "аеорсхукмтнви", strict=True)))

@@ -164,8 +164,8 @@ def build(artifacts: Path, results: Path, destination: Path) -> dict[str, Any]:
             path = repository / relative
             if path.is_file():
                 archive.write(path, "carat/" + relative)
-        for path in (repository / "weights" / "perfume_type_classifier").glob("model.json*"):
-            archive.write(path, "carat/weights/perfume_type_classifier/" + path.name)
+        for path in (repository / "algorithms" / "weights" / "perfume-type-classifier").glob("model.json*"):
+            archive.write(path, "carat/algorithms/weights/perfume-type-classifier/" + path.name)
     repository = Path(__file__).resolve().parents[3]
     changed = subprocess.check_output(
         [

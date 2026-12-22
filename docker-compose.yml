@@ -62,7 +62,7 @@ services:
     environment: *backend-env
     volumes:
       - ./backend/settings.toml:/app/settings.toml:ro
-      - ./weights:/app/weights:ro
+      - ./algorithms/weights:/app/weights:ro
     depends_on:
       migrate:
         condition: service_completed_successfully

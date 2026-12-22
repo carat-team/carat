@@ -34,7 +34,8 @@ If rules can solve a check, it goes to `algorithms/` first. Do not wrap a rule i
 - Never commit weights, datasets, images, archives or CSV dumps, not even small ones "for now".
 - Each experiment folder has a `README.md`: goal, data source and download link, command to reproduce, results
   table, known limits.
-- Weights go to a separate branch or external storage (example: `chore/add-frame-classifier-weights`); record the
+- Weights go to a private `carat-team/<model-name>` Hugging Face repository (see "Model weights" in
+  `algorithms/README.md`); record the
   filename and SHA-256 in the README.
 - Small results files (`results/*.json`) may be committed.
 

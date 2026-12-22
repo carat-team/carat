@@ -62,7 +62,7 @@ def test_normalization() -> None:
 @pytest.fixture
 def portable_weights(tmp_path: Path) -> Path:
     # Tiny deterministic model, not the trained production artifact.
-    folder = tmp_path / "trademark_consistency"
+    folder = tmp_path / "trademark-consistency"
     folder.mkdir()
     log_prob = [0.0, -15.0, -15.0, -15.0, 0.0, -15.0, -15.0, -15.0, 0.0]
     data = {
@@ -110,5 +110,5 @@ def test_model_loads_once(portable_weights: Path) -> None:
     check = TrademarkConsistencyCheck(portable_weights)
     card = ProductCard(brand="Chanel", full_name="Gucci Bloom")
     assert check.run(card).status == CheckStatus.WARNING
-    (portable_weights / "trademark_consistency" / "model.json").unlink()
+    (portable_weights / "trademark-consistency" / "model.json").unlink()
     assert check.run(card).status == CheckStatus.WARNING

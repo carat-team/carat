@@ -47,7 +47,7 @@ class PerfumeTypeModel:
         """Export data only; reject runtime drift before handing off the artifact."""
         if len(self.clf.classes_) < 3:
             raise ValueError("Export requires at least three classes (multiclass one-vs-rest)")
-        directory = weights_dir / "perfume_type_classifier"
+        directory = weights_dir / "perfume-type-classifier"
         directory.mkdir(parents=True, exist_ok=True)
         path = directory / "model.json"
         payload: dict[str, Any] = {
