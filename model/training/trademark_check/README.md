@@ -25,7 +25,7 @@ $py = 'model/training/trademark_check/.venv/Scripts/python.exe'
 
 On Linux use `.venv/bin/python` instead of `.venv/Scripts/python.exe`. The export is also possible without the manual samples: omit both `--manual` flags and `--decisions`. Only load trusted Joblib artifacts (pickle-based format). `train.py` reproduces the historical baseline training procedure; `evaluate.py` compares baseline and final strategies on the same weights. The baseline reference is reconstructed from the saved source listing in the research notebook; the final reference is the original v3-C detector with type annotations and formatting. No external `inference/` module is needed. Exported JSON does not require sklearn at runtime.
 
-To compare portable inference against the generated reference decisions, place the *reproduced* JSON at `local_data/trademark_check/exported_weights/trademark_consistency/model.json` (copy it there), then run:
+To compare portable inference against the generated reference decisions, place the *reproduced* JSON at `local_data/trademark_check/exported_weights/trademark-consistency/model.json` (copy it there), then run:
 
 ```powershell
 uv run --project algorithms --locked python model/training/trademark_check/check_trademark_parity.py --weights-dir local_data/trademark_check/exported_weights --decisions local_data/trademark_check/parity_reference.json
@@ -55,8 +55,9 @@ Full historical scan: MATCH 506,041; MISMATCH 90,690; REVIEW 897,432 (1,494,163 
 
 ## Published weights
 
-- File: `weights/trademark_consistency/model.json` (approximately 80.97 MiB).
-- Source: [download model.json](https://github.com/carat-team/carat/raw/b02ffed22b34b1824f0b8838bd1bf6036f6f6a26/model.json).
+- File: `algorithms/weights/trademark-consistency/model.json` (approximately 80.97 MiB).
+- Source: [carat-team/trademark-consistency](https://huggingface.co/carat-team/trademark-consistency), fetched by
+  `just algorithms download-models`.
 - SHA-256: `954baecc187c8a844f2a66ff9544c322364352f6eb1473ce3146e17a101a3be7`.
 - MD5: `e48dde9b2e69401ffca5fac68e3c4516`.
 - The existing artifact was exported without retraining. A reproduced artifact should be checked against the historical results; byte-for-byte identity is not assumed until verified. Do not commit weights, CSVs or reference decisions in the feature branch.

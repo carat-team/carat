@@ -32,7 +32,7 @@
 ## Модель и обработка
 
 - База: `google/siglip2-base-patch16-224` и две линейные головы.
-  [Манифест и контрольные суммы голов](https://github.com/carat-team/carat/blob/chore/add-frame-classifier-weights/weights.json).
+  [Манифест и контрольные суммы голов](https://huggingface.co/carat-team/frame-classifier/blob/main/weights.json).
 - Тип кадра берётся по максимуму четырёх выходов головы. Для `is_perfume` применяется
   `perfume_score >= 0.0`, как в манифесте. Порог нужно проверить на целевом источнике фото.
 - Классификация типа кадра использует обычную подготовку фото. Голова «духи / нет» использует

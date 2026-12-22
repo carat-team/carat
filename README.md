@@ -14,7 +14,6 @@ was removed; its last state is kept under the git tag `legacy/java-backend`.
 | [frontend/](frontend/README.md) | Web UI | React 19, TypeScript, Vite |
 | [model/](model/README.md) | Research, training and evaluation; not deployed | Python, PyTorch, Jupyter |
 | [docs/](docs/) | API contract, customer requirements, how-to guides (Russian) | Markdown |
-| `weights/` | Model weights, one subdirectory per model family; never committed | - |
 
 ```text
 frontend --REST--> backend --imports--> algorithms
@@ -28,7 +27,8 @@ weights and measurements; nothing imports it.
 ## Run with Docker
 
 1. Copy `.env.example` to `.env` and fill in at least `DB_PASSWORD`, `S3_ACCESS_KEY` and `S3_SECRET_KEY`.
-2. Put the model weights into `weights/` as described in the [algorithms README](algorithms/README.md#model-weights).
+2. Download the model weights with `just algorithms download-models`, see the
+   [algorithms README](algorithms/README.md#model-weights).
    The backend starts without them; only model-based checks need them.
 3. Start the stack:
 

@@ -17,12 +17,11 @@ AI-content detection back.
 
 | Path | What | Stack |
 |---|---|---|
-| `algorithms/` | Checks: pure logic, no transport, no database | Python 3.12, uv |
+| `algorithms/` | Checks: pure logic, no transport, no database; model weights in `algorithms/weights/` (only `models.json` committed) | Python 3.12, uv |
 | `backend/` | REST API, persistence, orchestration; imports `algorithms` | Python 3.12, FastAPI, PostgreSQL, S3 |
 | `model/` | Research, training, evaluation; not deployed, never imported | Python, Jupyter |
 | `frontend/` | Web UI | React 19, TypeScript, Vite, yarn |
 | `docs/` | Documentation for humans (mostly Russian) | Markdown |
-| `weights/` | Model weights, one subdirectory per family; only `.gitkeep` committed, docker mounts it | - |
 | `.context/` | Notes for agents | Markdown |
 | `.github/workflows/` | CI per project, release images, Claude review | GitHub Actions |
 

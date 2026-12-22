@@ -54,9 +54,10 @@
 
 ### Веса
 
-Лежат в отдельной ветке без общей истории с `dev` (в репозиторий основной ветки веса не коммитятся):
-[`chore/add-frame-classifier-weights`](https://github.com/carat-team/carat/tree/chore/add-frame-classifier-weights) - две головы SigLIP 2 (`*.safetensors`, 12 и 3 КБ),
-два `state_dict` EfficientNet-B0 (`*.pth`, по 16 МБ), `weights.json` с контрольными суммами и README. Использование:
+Лежат в приватном репозитории [carat-team/frame-classifier](https://huggingface.co/carat-team/frame-classifier): две головы
+SigLIP 2 (`*.safetensors`, 12 и 3 КБ), два `state_dict` EfficientNet-B0 (`*.pth`, по 16 МБ), `weights.json` с
+контрольными суммами и `predict.py`. `just algorithms download-models` кладет веса в `algorithms/weights/frame-classifier/`.
+Использование:
 
 ```bash
 python predict.py --weights-dir WEIGHTS photo1.jpg photo2.jpg   # тип кадра + оценка «духи / нет» на каждое фото

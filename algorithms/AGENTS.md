@@ -60,7 +60,8 @@ layout. Human guide with a full example: `README.md` and `docs/how-to-add-a-chec
 
 ## Model-based checks
 
-- Never commit weights; document source URL, filename, checksum and target path in `README.md`.
+- Never commit weights. Every model lives in `weights/<model-name>/` with its source pinned in `weights/models.json`;
+  see "Model weights" in `README.md`.
 - Load once, lazily, behind a lock; never at import time.
 - Model name, preprocessing and threshold are part of `algorithm_version`.
 - A model score is not a calibrated probability; never show it as a percentage.

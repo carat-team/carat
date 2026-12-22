@@ -244,27 +244,69 @@ Unit tests show that every rule works. Accuracy numbers (precision, recall) agai
 
 ## Model weights
 
-Weights are never committed. They live in the repository's `weights/` directory, one subdirectory per model
-family; docker mounts the same directory. The backend passes the whole directory (its `WEIGHTS_DIR` setting) to
-the reader (`OcrReader(weights_dir)`). The reader picks its own subdirectory (`easyocr/`) and never downloads
-anything on its own. A new model family only needs a new subdirectory, no new setting.
+Weights are never committed. Each model has its own directory `weights/<model-name>/` inside `algorithms/`, and
+`weights/models.json` lists where its files come from. Only that manifest is in git. The backend passes the whole
+`weights/` directory (`[weights] dir` in `backend/settings.toml`) to the checks, and docker mounts it. Checks never download anything
+on their own.
 
-| Used by | File in `weights/` | Source | MD5 |
-|---|---|---|---|
-| `vision/ocr` (text detection) | `easyocr/craft_mlt_25k.pth` | [craft_mlt_25k.zip](https://github.com/JaidedAI/EasyOCR/releases/download/pre-v1.1.6/craft_mlt_25k.zip) | `2f8227d2def4037cdb3b34389dcf9ec1` |
-| `vision/ocr` (Russian and English text) | `easyocr/cyrillic_g2.pth` | [cyrillic_g2.zip](https://github.com/JaidedAI/EasyOCR/releases/download/v1.6.1/cyrillic_g2.zip) | `19f85f43d9128a89ac21b8d6a06973fe` |
-| `text/trademark_consistency` | `trademark_consistency/model.json` | [model.json](https://github.com/carat-team/carat/raw/b02ffed22b34b1824f0b8838bd1bf6036f6f6a26/model.json) | `e48dde9b2e69401ffca5fac68e3c4516` |
+| Directory | Used by | Source |
+|---|---|---|
+| `easyocr/` | `vision/ocr` (Russian and English text) | [EasyOCR releases](https://github.com/JaidedAI/EasyOCR/releases) |
+| `isnet/` | `vision/background` | [rembg release](https://github.com/danielgatis/rembg/releases/tag/v0.0.0) |
+| `trademark-consistency/` | `text/trademark_consistency` | [carat-team/trademark-consistency](https://huggingface.co/carat-team/trademark-consistency) |
+| `image-origin/` | `vision/image_origin` | [carat-team/image-origin](https://huggingface.co/carat-team/image-origin) |
+| `frame-classifier/` | no check yet | [carat-team/frame-classifier](https://huggingface.co/carat-team/frame-classifier) |
+| `perfume-type-classifier/` | `text/perfumery_type` | not uploaded yet, see [below](#perfume-type-classifier) |
 
-The quickest way to fetch both files is to let EasyOCR download them once:
+### Downloading
 
 ```sh
-uv run --extra ml python -c "import easyocr; easyocr.Reader(['ru', 'en'], gpu=False, model_storage_directory='weights/easyocr')"
+just algorithms download-models
 ```
+
+The script only needs `uv` (`uv run algorithms/scripts/download_models.py` works without `just`). Files that are
+already up to date are kept.
+
+The `carat-team` repositories are private. Join the organization on Hugging Face, then run `hf auth login` or put a
+read token into `HF_TOKEN` in the root `.env` (`just` loads it). Without access the script still fetches EasyOCR and
+ISNet, then stops.
+
+### Uploading a model
+
+1. Create a private repository: `hf repos create carat-team/<model-name> --private`.
+2. Put the model files and a `README.md` into one folder. The README says what the model is, which check uses it,
+   what data it was trained on and the SHA-256 of the files. A model derived from someone else's also needs its
+   license file.
+3. Upload it: `hf upload carat-team/<model-name> <folder> .`
+4. Tag the upload, `v1` for the first one: `hf repos tag create carat-team/<model-name> v1 --revision <commit hash>`.
+5. Put the commit hash from the output into `revision` in `weights/models.json`. Pin the hash, not the tag: a tag
+   can be moved.
+
+To replace a model, repeat steps 3-5 with the next tag and bump `algorithm_version` of the check that uses it.
+
+The script skips `*.md`, `*.py`, `requirements.txt` and `.gitattributes`, so a repository may keep notes and helper
+scripts next to the weights.
+
+### Adding a model
+
+1. Name the directory in lowercase with hyphens. For our models it matches the repository name
+   (`carat-team/image-origin` -> `image-origin/`), for third-party ones the model or library (`isnet`, `easyocr`).
+2. Add it to `weights/models.json` under that name:
+
+   ```json
+   "my-model": {"repo": "carat-team/my-model", "revision": "<commit hash>"},
+   "third-party": {"files": {"model.onnx": {"url": "https://...", "sha256": "..."}}}
+   ```
+
+   A `url` ending in `.zip` is unpacked, and the checksum applies to the extracted file.
+3. Set `WEIGHTS_SUBDIRECTORY` next to the model code to the same name.
+4. Add a row to the table above.
 
 ## Perfume type classifier
 
 `PerfumeryTypeCheck` version 2 runs the model only when explicit type markers are absent.
-Place `model.json` in `weights/perfume_type_classifier/`; missing weights give `NOT_CHECKED`.
+The model is not on Hugging Face yet: copy `model.json` into `weights/perfume-type-classifier/` by hand. Missing
+weights give `NOT_CHECKED`.
 Source: local export from customer data supplied by the team, obtained from the model author.
 SHA-256: `e76147233321191f173554b540b5bfdaf672e718262fa426fb07b3f1a9251800`.
 See [training and export](../model/training/perfume_type_classifier/README.md)
@@ -285,8 +327,8 @@ ONNX Runtime CPU session with one inference thread. The check analyzes pixels.
 - NOT_CHECKED / IMAGE_ORIGIN_NO_PHOTOS or IMAGE_ORIGIN_WEIGHTS_MISSING: upload a
   photo or provision model weights. A damaged or unexpected model file is an operational failure.
 
-Provision the INT8 artifact at
-<WEIGHTS_DIR>/image_origin/community-forensics-frontier-int8.onnx. Source:
+The INT8 artifact is downloaded into
+`<WEIGHTS_DIR>/image-origin/community-forensics-frontier-int8.onnx`. It is our build of
 [Community Forensics Frontier, immutable revision](https://huggingface.co/Thermostatic/community-forensics-frontier-detector-2026-08/tree/16db135220b318d811b207db576d90368980b595).
 The expected INT8 SHA-256 is
 6c5720f444c400bdfd8bf369ae151de7b736d6749a9ec72da343fb392cafe4eb
