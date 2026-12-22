@@ -1,19 +1,24 @@
+import type { Nullable } from '@/types/common';
 import { productErrorMessage, productsApi, type CheckResult, type CheckRun } from '@/api/products';
 import { Button, Card, Container } from '@/components/ui';
 import { useEffect, useState } from 'react';
-import { Link } from 'wouter';
+import { IconArrowLeft, IconFileDescription, IconPlayerPlay } from '@tabler/icons-react';
+import { useLocation } from 'wouter';
+import { ProductModeration } from './components/ProductModeration';
 import { CheckResults } from './components/CheckResults';
 
 import { CHECK_DATE_FORMAT } from './components/checkResults.constants';
 
 type ProductChecksPageProps = {
   productId: string;
+  isAdmin: boolean;
 };
 
-export const ProductChecksPage = ({ productId }: ProductChecksPageProps) => {
-  const [history, setHistory] = useState<CheckRun[] | null>(null);
+export const ProductChecksPage = ({ productId, isAdmin }: ProductChecksPageProps) => {
+  const [, navigate] = useLocation();
+  const [history, setHistory] = useState<Nullable<CheckRun[]>>(null);
   const [selectedId, setSelectedId] = useState('');
-  const [latestResults, setLatestResults] = useState<CheckResult[] | null>(null);
+  const [latestResults, setLatestResults] = useState<Nullable<CheckResult[]>>(null);
   const [running, setRunning] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -61,24 +66,42 @@ export const ProductChecksPage = ({ productId }: ProductChecksPageProps) => {
   return (
     <main className="min-h-0 flex-1 overflow-y-auto">
       <Container className="flex flex-col gap-5 py-7">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-2">
-            <Link href="/" className="text-sm text-action hover:underline">
-              Каталог
-            </Link>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0 space-y-1">
             <h1 className="text-3xl font-semibold">Проверки карточки</h1>
-            {title && <p className="text-sm text-slate-500">{title}</p>}
-            <Link
-              href={`/product/${productId}/registration`}
-              className="text-sm text-action hover:underline"
-            >
-              Открыть карточку
-            </Link>
+            {title && <p className="text-sm wrap-anywhere text-slate-500">{title}</p>}
           </div>
-          <Button type="button" onClick={runChecks} disabled={running || history === null}>
-            {running ? 'Выполняются проверки…' : 'Запустить проверки'}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="px-4 hover:bg-slate-50"
+              onClick={() => navigate('/')}
+            >
+              <IconArrowLeft size={18} aria-hidden="true" />
+              Каталог
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="px-4 hover:bg-slate-50"
+              onClick={() => navigate(`/product/${productId}/registration`)}
+            >
+              <IconFileDescription size={18} aria-hidden="true" />
+              Открыть карточку
+            </Button>
+            <Button
+              type="button"
+              className="px-5"
+              onClick={runChecks}
+              disabled={running || history === null}
+            >
+              <IconPlayerPlay size={18} aria-hidden="true" />
+              {running ? 'Выполняются проверки…' : 'Запустить проверки'}
+            </Button>
+          </div>
         </div>
+        <ProductModeration isAdmin={isAdmin} productId={productId} running={running} />
 
         <Card className="flex flex-col gap-4">
           {history === null && <p role="status">Загрузка истории…</p>}

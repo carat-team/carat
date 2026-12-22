@@ -12,3 +12,8 @@ export const PRODUCT_STATUS_DEFINITIONS: Record<CardStatus, { label: string; cla
 
 export const PRODUCT_ACTION_LINK_CLASS =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-600';
+
+export const STATUS_DATE_FORMAT = new Intl.DateTimeFormat('ru-RU', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
