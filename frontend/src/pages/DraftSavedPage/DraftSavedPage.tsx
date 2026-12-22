@@ -1,7 +1,7 @@
 import { Button, Card, Container } from '@/components/ui';
 import { IconCheck } from '@tabler/icons-react';
 import { useHistoryState } from 'wouter/use-browser-location';
-import { useLocation } from 'wouter';
+import { Link, useLocation } from 'wouter';
 
 type DraftSavedPageProps = {
   productId?: string;
@@ -37,14 +37,25 @@ export const DraftSavedPage = ({ productId }: DraftSavedPageProps) => {
               <dt className="mb-2 text-2xs font-medium text-slate-500 uppercase">Товар</dt>
               <dd className="font-medium wrap-break-word">{productName}</dd>
             </div>
-            <div className="sm:w-24">
+            <div>
               <dt className="mb-2 text-2xs font-medium text-slate-500 uppercase">Статус</dt>
-              <dd className="font-medium">Черновик</dd>
+              <dd className="font-medium">
+                {state &&
+                typeof state === 'object' &&
+                'statusLabel' in state &&
+                typeof state.statusLabel === 'string' ? (
+                  state.statusLabel
+                ) : (
+                  <Link className="text-action underline" href="/">
+                    Посмотреть в каталоге
+                  </Link>
+                )}
+              </dd>
             </div>
           </dl>
         )}
 
-        <div className="flex flex-col justify-center gap-3 sm:flex-row">
+        <div className="flex flex-col justify-center gap-3 sm:flex-row sm:flex-wrap">
           <Button type="button" variant="outline" className="sm:w-56" onClick={() => navigate('/')}>
             Вернуться в каталог
           </Button>
@@ -55,6 +66,16 @@ export const DraftSavedPage = ({ productId }: DraftSavedPageProps) => {
               onClick={() => navigate(`/product/${productId}/info`)}
             >
               Редактировать карточку
+            </Button>
+          )}
+          {productId && (
+            <Button
+              type="button"
+              variant="outline"
+              className="sm:w-56"
+              onClick={() => navigate(`/product/${productId}/checks`)}
+            >
+              Перейти к проверкам
             </Button>
           )}
         </div>

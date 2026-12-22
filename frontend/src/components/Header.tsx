@@ -1,10 +1,15 @@
-import { Container } from '@/components/ui';
+import { Button, Container } from '@/components/ui';
 import { Link } from 'wouter';
 
-export const Header = () => {
+type HeaderProps = {
+  isAdmin?: boolean;
+  onSignOut?: () => void;
+};
+
+export const Header = ({ isAdmin, onSignOut }: HeaderProps) => {
   return (
     <header className="shrink-0 bg-secondary">
-      <Container className="flex h-18 items-center">
+      <Container className="flex min-h-18 flex-wrap items-center gap-x-4 gap-y-2 py-2">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-4">
           <span
@@ -18,12 +23,26 @@ export const Header = () => {
         </Link>
 
         {/* Section name */}
-        <Link href="/" className="ml-8 text-sm text-white">
+        <Link href="/" className="text-sm text-white hover:underline">
           Каталог продукции
         </Link>
 
         {/* Project information */}
-        <span className="ml-auto text-sm text-gray-200">MVP · Парфюмерная продукция</span>
+        <div className="ml-auto flex items-center gap-3">
+          <span className="hidden text-sm text-gray-200 md:inline">
+            MVP · Парфюмерная продукция
+          </span>
+          {isAdmin && (
+            <span className="rounded-full bg-primary px-3 py-1 text-xs font-semibold text-secondary">
+              Администратор
+            </span>
+          )}
+          {onSignOut && (
+            <Button variant="outline" size="small" type="button" onClick={onSignOut}>
+              Выйти
+            </Button>
+          )}
+        </div>
       </Container>
     </header>
   );

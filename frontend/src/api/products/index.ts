@@ -1,2 +1,8 @@
 export * from './products.api';
-export type { ProductAttributes } from './types';
+export type {
+  CheckResult,
+  CheckRun,
+  ProductAttributes,
+  ProductStatusChange,
+  ProductResponse,
+} from './types';

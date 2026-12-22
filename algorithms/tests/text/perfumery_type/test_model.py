@@ -49,7 +49,7 @@ def test_rules_and_preconditions_do_not_call_model(name: str | None, declared: s
 
 
 def write_weights(directory: Path) -> Path:
-    family = directory / "perfume_type_classifier"
+    family = directory / "perfume-type-classifier"
     family.mkdir()
     path = family / "model.json"
     path.write_text(

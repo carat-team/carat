@@ -5,12 +5,11 @@ request path: a busy pool or a long retry loop there must not make a probe wait,
 a connection a request needs.
 """
 
-import certifi
-import urllib3
 from minio import Minio
 from sqlalchemy import URL, Engine, create_engine, text
 
 from carat_backend.settings import ObjectStorageSettings
+from carat_backend.storage.object_store import create_bounded_s3_client
 
 
 class DatabaseProbe:
@@ -47,18 +46,5 @@ def create_database_probe(database_url: URL | str, timeout_seconds: int) -> Data
 
 
 def create_object_store_probe(settings: ObjectStorageSettings, timeout_seconds: int) -> ObjectStoreProbe:
-    http_client = urllib3.PoolManager(
-        timeout=urllib3.Timeout(connect=timeout_seconds, read=timeout_seconds),
-        # No retries: the default client retries with backoff, which is minutes for an unreachable endpoint
-        retries=urllib3.Retry(total=0),
-        cert_reqs="CERT_REQUIRED",
-        ca_certs=certifi.where(),
-    )
-    client = Minio(
-        endpoint=settings.endpoint,
-        access_key=settings.access_key,
-        secret_key=settings.secret_key,
-        secure=settings.secure,
-        http_client=http_client,
-    )
+    client = create_bounded_s3_client(settings, timeout_seconds)
     return ObjectStoreProbe(client, settings.bucket)

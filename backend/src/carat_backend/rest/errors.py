@@ -22,6 +22,7 @@ MESSAGES = {
     "string_too_long": "Слишком длинное значение",
     "string_pattern_mismatch": "Неверный формат",
     "literal_error": "Недопустимое значение",
+    "string_too_short": "Строка слишком короткая",
 }
 WRONG_TYPE_MESSAGE = "Неверный тип значения"
 

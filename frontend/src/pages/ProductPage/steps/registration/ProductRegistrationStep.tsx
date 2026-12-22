@@ -1,11 +1,7 @@
-import { Card, Input, Select, type SelectOption } from '@/components/ui';
+import { Card, Input, Select } from '@/components/ui';
 import { Controller, useFormContext } from 'react-hook-form';
 import type { ProductFormValues } from '../../form/types';
-
-const TNVED_OPTIONS: SelectOption[] = [
-  { value: '3303001000', label: '3303001000 - Духи' },
-  { value: '3303009000', label: '3303009000 - Прочие' },
-];
+import { TNVED_OPTIONS } from './constants';
 
 export const ProductRegistrationStep = () => {
   const { register, control } = useFormContext<ProductFormValues>();

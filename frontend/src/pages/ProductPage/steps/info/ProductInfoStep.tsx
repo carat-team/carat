@@ -21,7 +21,7 @@ export const ProductInfoStep = () => {
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       {/* Идентификация товара */}
-      <Card className="flex min-h-[280px] flex-col gap-4">
+      <Card className="flex min-h-70 flex-col gap-4">
         <h2 className={cardTitleClassName}>Идентификация товара</h2>
 
         <Controller
@@ -75,7 +75,7 @@ export const ProductInfoStep = () => {
       </Card>
 
       {/* Потребительские свойства */}
-      <Card className="flex min-h-[280px] flex-col gap-4">
+      <Card className="flex min-h-70 flex-col gap-4">
         <h2 className={cardTitleClassName}>Потребительские свойства</h2>
 
         <Controller
@@ -92,7 +92,7 @@ export const ProductInfoStep = () => {
       </Card>
 
       {/* Информация об упаковке */}
-      <Card className="flex min-h-[280px] flex-col gap-4">
+      <Card className="flex min-h-70 flex-col gap-4">
         <h2 className={cardTitleClassName}>Информация об упаковке</h2>
 
         <Controller
@@ -121,7 +121,7 @@ export const ProductInfoStep = () => {
       </Card>
 
       {/* Нормативно-сопроводительная документация */}
-      <Card className="flex min-h-[280px] flex-col gap-4">
+      <Card className="flex min-h-70 flex-col gap-4">
         <h2 className={cardTitleClassName}>Нормативно-сопроводительная документация</h2>
 
         <Controller

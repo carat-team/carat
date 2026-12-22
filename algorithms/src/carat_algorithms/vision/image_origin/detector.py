@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
 type FloatPixels = np.ndarray[tuple[int, ...], np.dtype[np.float32]]
 
-WEIGHTS_SUBDIRECTORY = "image_origin"
+WEIGHTS_SUBDIRECTORY = "image-origin"
 WEIGHTS_FILENAME = "community-forensics-frontier-int8.onnx"
 WEIGHTS_SHA256 = "6c5720f444c400bdfd8bf369ae151de7b736d6749a9ec72da343fb392cafe4eb"
 WEIGHTS_BYTES = 22_922_295

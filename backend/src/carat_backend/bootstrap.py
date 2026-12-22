@@ -12,13 +12,14 @@ from carat_algorithms.core import get_checks
 from carat_backend.services.auth import AuthService, LoginRateLimiter
 from carat_backend.services.checks import CheckRunner, CheckService
 from carat_backend.services.health import HealthService
+from carat_backend.services.photo_cleanup import PhotoCleanupService
 from carat_backend.services.photos import PhotoService
 from carat_backend.services.products import ProductService
 from carat_backend.services.users import UserService
 from carat_backend.settings import Settings
 from carat_backend.storage.database import create_session_factory
 from carat_backend.storage.health import create_database_probe, create_object_store_probe
-from carat_backend.storage.object_store import create_photo_object_store
+from carat_backend.storage.object_store import create_cleanup_store, create_photo_object_store
 
 
 @dataclass(frozen=True)
@@ -29,6 +30,7 @@ class Services:
     health: HealthService
     users: UserService
     auth: AuthService
+    photo_cleanup: PhotoCleanupService
 
 
 def build_services(settings: Settings) -> Services:
@@ -40,6 +42,11 @@ def build_services(settings: Settings) -> Services:
     return Services(
         products=products,
         photos=PhotoService(session_factory, store, settings.photos.max_size_mb * 1024 * 1024),
+        photo_cleanup=PhotoCleanupService(
+            session_factory,
+            create_cleanup_store(settings.object_storage, settings.photos.cleanup_timeout_seconds),
+            settings.photos.cleanup_retry_seconds,
+        ),
         checks=CheckService(
             products, store, CheckRunner(get_checks(settings.weights.dir)), session_factory, settings.checks.concurrency
         ),

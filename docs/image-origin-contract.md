@@ -39,7 +39,7 @@
 
 ## Запуск
 
-Поместите `community-forensics-frontier-int8.onnx` в `<WEIGHTS_DIR>/image_origin/`.
+Поместите `community-forensics-frontier-int8.onnx` в `<WEIGHTS_DIR>/image-origin/`.
 Модель анализирует пиксели и использует один поток CPU. Допустимы неподвижные JPEG, PNG и WebP, до 12 мегапикселей,
 с короткой стороной от 224 px и соотношением сторон до 8:1.
 Источник и SHA-256 весов указаны в [algorithms/README.md](../algorithms/README.md#photo-origin-taiga-99).

@@ -20,10 +20,9 @@ graphify-out/
 **.pth
 **.safetensors
 
-# Model weights: only the per-model directories and their placeholders are committed
-weights/**
-!weights/**/
-!weights/**/.gitkeep
+# Model weights: only the download manifest is committed
+algorithms/weights/*
+!algorithms/weights/models.json
 
 !model/artifacts/.gitkeep
 !model/artifacts/**/.gitkeep

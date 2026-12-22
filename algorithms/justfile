@@ -1,5 +1,9 @@
 # algorithms/justfile. Run from the repo root as `just algorithms <recipe>` or from this directory.
 
+# HF_TOKEN comes from the root .env
+set dotenv-load := true
+set dotenv-path := "../.env"
+
 default:
     @just --list
 
@@ -10,6 +14,10 @@ sync:
 # Core + vision + ml extras (needed for the full test suite)
 sync-all:
     uv sync --all-extras
+
+# Download model files into weights/
+download-models:
+    uv run scripts/download_models.py
 
 lint:
     uv run ruff check .
