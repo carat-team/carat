@@ -44,7 +44,7 @@ Settings come from two places:
 
 - **`settings.toml`** in this directory holds the tuning values. The Docker image ships a copy, and docker compose
   mounts this same file over it: edit it and restart the backend container to apply a change.
-- **Environment variables** hold the database and object storage connections and the weights directory. `just` loads them from the root
+- **Environment variables** hold the database and object storage connections. `just` loads them from the root
   `.env` (template: the root `.env.example`), the same file docker compose reads.
 
 | Setting | Where | Default | Meaning |
@@ -68,10 +68,10 @@ Settings come from two places:
 | `[login] max_attempts` | TOML | `5` | Failed logins allowed per `(IP, email)` pair within `window_seconds` before returning 429 |
 | `[login] max_ip_attempts` | TOML | `20` | Failed logins allowed across all accounts from one IP within `window_seconds` |
 | `[login] window_seconds` | TOML | `300` | Sliding window in seconds for counting failed logins |
-| `WEIGHTS_DIR` | env | `../weights` | The repository's `weights/` directory; relative paths resolve against the directory of the TOML file. The image sets `/app/weights` |
+| `[weights] dir` | TOML | `../algorithms/weights` | Model weights directory; relative paths resolve against the directory of the TOML file. `WEIGHTS_DIR` overrides it, the image sets `/app/weights` |
 | `SETTINGS_FILE` | env | `settings.toml` | Path to the TOML file |
 
-Each model family reads its own subdirectory of `WEIGHTS_DIR` (`easyocr/`), so a new model needs no new setting
+Each model reads its own subdirectory of the weights directory (`easyocr/`), so a new model needs no new setting
 (see the [algorithms README](../algorithms/README.md#model-weights)).
 
 ## API

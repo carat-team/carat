@@ -18,7 +18,7 @@ backend/
   settings.toml, alembic.ini, migrations/, Dockerfile
   src/carat_backend/
     main.py          uvicorn entry point (re-exports rest.app.create_app)
-    settings.py      settings.toml + DB_* / S3_* / WEIGHTS_DIR environment
+    settings.py      settings.toml + DB_* / S3_* environment
     bootstrap.py     build_services(settings): the only place services are built
     domain/          models.py, errors.py: shared by every layer and adapter
     services/        products.py, photos.py, checks.py (CheckRunner + CheckService)
@@ -72,8 +72,8 @@ backend/
 
 ## Settings
 
-- Connections come only from env: `DB_*`, `S3_*` (no prefix, no nesting) and `WEIGHTS_DIR`. Everything else lives
-  in `settings.toml` sections.
+- Connections come only from env: `DB_*`, `S3_*` (no prefix, no nesting). Everything else lives in `settings.toml`
+  sections; `WEIGHTS_DIR` optionally overrides `[weights] dir`.
 - All config goes through `settings.py`; no `os.environ` reads elsewhere.
 - Pass `settings.weights.dir` to `algorithms` as is; model code picks its `<family>/` subdirectory. No per-model
   weight settings.

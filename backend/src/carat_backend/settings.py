@@ -10,7 +10,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from pydantic import BaseModel, Field, SecretStr
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
 from sqlalchemy import URL
 
 DEFAULT_SETTINGS_FILE = Path("settings.toml")
@@ -76,11 +76,23 @@ class PhotoSettings(BaseModel):
 
 
 class WeightsSettings(BaseSettings):
-    """WEIGHTS_DIR: the repository's weights/ directory; each model family picks its own subdirectory."""
+    """[weights] dir: the algorithms/weights/ directory; each model picks its own subdirectory."""
 
-    model_config = SettingsConfigDict(env_prefix="WEIGHTS_")
+    model_config = SettingsConfigDict(env_prefix="WEIGHTS_", env_ignore_empty=True)
 
-    dir: Path = Path("../weights")
+    dir: Path = Path("../algorithms/weights")
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        # WEIGHTS_DIR beats the settings file, the Docker image relies on it
+        return env_settings, init_settings
 
 
 class CheckSettings(BaseModel):
@@ -121,7 +133,7 @@ class Settings(BaseModel):
 
 
 def load_settings(path: Path) -> Settings:
-    """Read a settings TOML file. A relative WEIGHTS_DIR resolves against the file's directory."""
+    """Read a settings TOML file. A relative weights directory resolves against the file's directory."""
     settings = Settings.model_validate(tomllib.loads(path.read_text()))
     if settings.weights.dir.is_absolute():
         return settings

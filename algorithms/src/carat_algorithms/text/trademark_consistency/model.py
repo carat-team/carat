@@ -18,7 +18,7 @@ from typing import Protocol, cast
 
 from carat_algorithms.core import CheckStatus
 
-WEIGHTS_SUBDIRECTORY = "trademark_consistency"
+WEIGHTS_SUBDIRECTORY = "trademark-consistency"
 WEIGHTS_FILENAME = "model.json"
 
 ALIASES = {

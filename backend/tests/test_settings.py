@@ -10,7 +10,7 @@ BACKEND_DIR = Path(__file__).parent.parent
 def test_committed_settings_file_loads() -> None:
     settings = load_settings(BACKEND_DIR / "settings.toml")
 
-    assert settings.weights.dir == BACKEND_DIR / "../weights"
+    assert settings.weights.dir == BACKEND_DIR / "../algorithms/weights"
 
 
 def test_relative_weights_dir_resolves_against_the_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -31,6 +31,19 @@ def test_absolute_weights_dir_is_kept(monkeypatch: pytest.MonkeyPatch, tmp_path:
     settings_file.write_text("")
 
     assert load_settings(settings_file).weights.dir == weights_dir
+
+
+def test_weights_dir_comes_from_the_file_unless_the_environment_names_one(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    settings_file = tmp_path / "settings.toml"
+    settings_file.write_text('[weights]\ndir = "from-file"\n')
+
+    monkeypatch.setenv("WEIGHTS_DIR", "")
+    assert load_settings(settings_file).weights.dir == tmp_path / "from-file"
+
+    monkeypatch.setenv("WEIGHTS_DIR", "/from-env")
+    assert load_settings(settings_file).weights.dir == Path("/from-env")
 
 
 def test_database_and_object_storage_come_from_the_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

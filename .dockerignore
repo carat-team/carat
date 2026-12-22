@@ -17,6 +17,6 @@
 frontend
 docs
 model
-weights
+algorithms/weights
 graphify-out
 *.xlsx
