@@ -41,7 +41,9 @@ def main() -> None:
         type=Path,
         default=Path(__file__).resolve().parents[2] / "artifacts" / "synthetic_checks" / "results",
     )
-    parser.add_argument("--weights-dir", type=Path, default=Path(__file__).resolve().parents[3] / "weights")
+    parser.add_argument(
+        "--weights-dir", type=Path, default=Path(__file__).resolve().parents[3] / "algorithms" / "weights"
+    )
     parser.add_argument("--stage", choices=("prepare", "generate", "train", "all"), default="all")
     parser.add_argument("--train-pairs", type=int, default=600)
     parser.add_argument("--validation-pairs", type=int, default=200)
