@@ -20,7 +20,8 @@ def is_emoji(code_point: int) -> bool:
 
 @cache
 def _pictographic_ranges() -> tuple[tuple[int, ...], tuple[int, ...]]:
-    text = files("carat_algorithms.core").joinpath("extended_pictographic.txt").read_text(encoding="utf-8")
+    data = files("carat_algorithms.text.ai_leakage").joinpath("data", "extended_pictographic.txt")
+    text = data.read_text(encoding="utf-8")
     starts: list[int] = []
     ends: list[int] = []
     for line in text.splitlines():

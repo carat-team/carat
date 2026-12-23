@@ -13,7 +13,7 @@ from enum import StrEnum
 from functools import cache
 from importlib.resources import files
 
-from carat_algorithms.core.unicode import is_emoji
+from carat_algorithms.text.unicode import is_emoji
 
 MAX_FRAGMENT = 60
 
