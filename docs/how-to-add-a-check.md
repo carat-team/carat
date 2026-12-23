@@ -147,6 +147,9 @@ just algorithms check
 Команда проверяет lock-файл, запускает ruff, pyright и pytest. Потом откройте pull request в `dev`: в описании номер
 требования, ссылка на задачу в Taiga и пара примеров карточек с результатами.
 
+Добавьте проверку в таблицу "Checks" в [algorithms/README.md](../algorithms/README.md#checks). Подробности (правила,
+пороги, коды причин) пишите в `docs/checks/<check_id>.md`, а не в README.
+
 ## Если нужна модель или тяжёлая библиотека
 
 - Зависимость добавляется в extra: `uv add --optional vision <пакет>` для работы с изображениями, `ml` для моделей.
