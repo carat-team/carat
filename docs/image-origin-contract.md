@@ -42,7 +42,7 @@
 Поместите `community-forensics-frontier-int8.onnx` в `<WEIGHTS_DIR>/image-origin/`.
 Модель анализирует пиксели и использует один поток CPU. Допустимы неподвижные JPEG, PNG и WebP, до 12 мегапикселей,
 с короткой стороной от 224 px и соотношением сторон до 8:1.
-Источник и SHA-256 весов указаны в [algorithms/README.md](../algorithms/README.md#photo-origin-taiga-99).
+Источник и SHA-256 весов указаны в [checks/image_origin.md](checks/image_origin.md).
 
 Версия 2 возвращает `WARNING`, если выход модели `logit >= 1.359375`. Это технический порог
 детектора. Значение `REVIEW / IMAGE_ORIGIN_INCONCLUSIVE` оставляет происхождение неопределённым.
