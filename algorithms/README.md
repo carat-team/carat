@@ -256,6 +256,8 @@ on their own.
 | `trademark-consistency/` | `text/trademark_consistency` | [carat-team/trademark-consistency](https://huggingface.co/carat-team/trademark-consistency) |
 | `image-origin/` | `vision/image_origin` | [carat-team/image-origin](https://huggingface.co/carat-team/image-origin) |
 | `frame-classifier/` | no check yet | [carat-team/frame-classifier](https://huggingface.co/carat-team/frame-classifier) |
+| `image-detector/` | `vision/generated_photo` | [cogniflex/image-detector](https://huggingface.co/cogniflex/image-detector) |
+| `yunet/` | `vision/generated_photo` (face detection) | [opencv/face_detection_yunet](https://huggingface.co/opencv/face_detection_yunet), MIT |
 | `perfume-type-classifier/` | `text/perfumery_type` | not uploaded yet, see [below](#perfume-type-classifier) |
 
 ### Downloading
@@ -387,3 +389,25 @@ return REVIEW for the affected photo; the final finding names its photo position
 An installed but broken model remains an operational ERROR from the runner,
 rather than being reported as an absent model. Geometry/color diagnostics and the
 cutout helper are retained for research and the follow-up photo-editing task.
+
+## Checks ported from Cogniflex (Taiga #108)
+
+Statuses and reason codes of the three checks ported from Cogniflex. They read `fullName` and `brand` (text) or the
+photos; the text checks need no extras or weights.
+
+| Check | Status | Reason code | When |
+|---|---|---|---|
+| `hidden_characters` (T5-T7) | WARNING | `HIDDEN_CHARACTERS_PAYLOAD` | Tag characters, 2+ variation selectors or 4+ zero-width characters in a row |
+| | WARNING | `HIDDEN_CHARACTERS_INVISIBLE` | Zero-width characters, soft hyphen, BOM, bidi controls, control characters |
+| | WARNING | `HIDDEN_CHARACTERS_HOMOGLYPH` | A word mixes alphabets with lookalike letters (`Chаnel` with a Cyrillic `а`) |
+| | REVIEW | `HIDDEN_CHARACTERS_MIXED_SCRIPT` | A word mixes alphabets with letters that do not look alike (`EDPдухи`) |
+| `ai_leakage` (T1-T4, T13, T14) | WARNING | `AI_LEAKAGE_ASSISTANT_PHRASE` | "как языковая модель", "as an AI language model" |
+| | WARNING | `AI_LEAKAGE_SCAFFOLD` | "Конечно!", "Вот несколько вариантов", "Надеюсь, это поможет" |
+| | WARNING | `AI_LEAKAGE_PLACEHOLDER` | `[Название бренда]`, `{brand}`, `XX мл`, lorem ipsum |
+| | REVIEW | `AI_LEAKAGE_FORMATTING` | Markdown or emoji (`Extended_Pictographic` without the (c), (r) and TM signs) |
+| `generated_photo` | WARNING | `GENERATED_PHOTO_SIGNAL` | The first photo a Cogniflex ResNet18 classifies as generated |
+| | REVIEW | `GENERATED_PHOTO_INCONCLUSIVE` / `_UNSUPPORTED_PHOTO` | No signal; or a photo that cannot be decoded or is above 12 MP |
+
+The `ai_leakage` patterns are in `text/ai_leakage/data/*.txt`, one regular expression per line. `generated_photo`
+picks the faces model when YuNet finds a face (Cogniflex used an OpenCV Haar cascade, which OpenCV 5 no longer
+has). Its models were measured in Cogniflex, not on Carat cards, so a signal is a reason for manual review.
