@@ -69,6 +69,16 @@ Applies to code, comments, docs, commits and PR text:
 - No em or en dashes (`—`, `–`); write `-`.
 - No `«»` in code and comments; use `"` or `'`.
 
+## Documentation
+
+- A README covers what the project is, setup, commands, configuration, dependencies, layout and where external
+  artifacts (model weights, data) come from.
+- Details of one check or feature (rules, thresholds, reason codes, preprocessing, value lists, measurements) go to
+  `docs/checks/<check_id>.md` or `docs/<feature>.md`. The README gets at most one line and a link.
+- Research results stay in the experiment's README under `model/`.
+- Do not copy what code, config or another document already states; link to it.
+- Put no version history or task-by-task notes in a README.
+
 ## Tools and skills
 
 Project skills live in `.agents/skills` (symlinked to `.claude/skills` and `.codex/skills`).
@@ -79,7 +89,6 @@ Project skills live in `.agents/skills` (symlinked to `.claude/skills` and `.cod
 - **context-manager** with **caveman**: plans and progress of multi-session work in `.context/`.
 - **stop-slop**: for documentation and PR descriptions.
 - **investigate-first**: when planning, exploring or explaining the project.
-- Agent notes go to `.context/`, never `docs/`. Edit `docs/` only when asked.
 
 ## Git workflow
 
