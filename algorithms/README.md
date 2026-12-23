@@ -106,120 +106,25 @@ scripts/         developer tools such as evaluation against a labeled set; src/ 
 
 Each check gets its own subpackage, for example `text/volume/`, with its rules and parsing helpers.
 
-## Brand value check
+## Checks
 
-`BrandValueCheck` validates `ProductCard.brand` independently of the product category. It compares the whole
-normalized field with explicitly configured stop phrases. It does not search inside a brand, determine whether a
-trademark is registered or reject an unfamiliar brand.
+Every check in `src/carat_algorithms/core/registry.py`:
 
-Normalization applies Unicode NFKC, `casefold`, trimming and whitespace collapsing. Punctuation is preserved.
-The canonical value `Без товарного знака` is allowed by this implementation and is checked before configured rules.
-
-The registry creates the check without a stop list. Until the team approves and supplies that list, an ordinary
-non-empty brand returns `NOT_CHECKED / BRAND_VALUE_CONFIG_MISSING`. Preliminary candidates are not imported into
-the runtime configuration.
-
-An application can supply approved rules explicitly:
-
-```python
-from carat_algorithms.core import CheckConfig, get_checks
-from carat_algorithms.text.brand_value import BrandValueCheck, BrandValueConfig, ForbiddenBrandValue
-
-brand_value_config = BrandValueConfig(
-    forbidden_values=(
-        ForbiddenBrandValue("approved exact-only value"),
-        ForbiddenBrandValue("approved fuzzy value", max_distance=0.05),
-    )
-)
-check = BrandValueCheck(brand_value_config)
-registered_checks = get_checks(check_config=CheckConfig(brand_value_config=brand_value_config))
-```
-
-The proposed V1 list requires an even more explicit import because it is not approved:
-
-```python
-from carat_algorithms.core import CheckConfig, get_checks
-from carat_algorithms.text.brand_value.proposed import build_proposed_brand_value_config_v1
-
-checks = get_checks(
-    check_config=CheckConfig(brand_value_config=build_proposed_brand_value_config_v1())
-)
-```
-
-`max_distance=None` means exact comparison only. This is the safe default for short values. A configured threshold
-uses Jaro-Winkler distance, where `0` is identical and larger values are less similar. Thresholds are per phrase;
-there is no shared default threshold. The distance scale and prefix weight `0.1` follow the
-[RapidFuzz JaroWinkler normalized distance definition](https://rapidfuzz.github.io/RapidFuzz/Usage/distance/JaroWinkler.html),
-but the implementation is local and adds no runtime dependency. Tests include the published `MARTHA` / `MARHTA`
-control pair from the
-[Winkler comparison table](https://www.niss.org/sites/default/files/winkler-presentation.pdf).
-
-| Reason code | Status | Condition |
-|---|---|---|
-| `BRAND_VALUE_MISSING` | `NOT_CHECKED` | `brand` is absent |
-| `BRAND_VALUE_EMPTY` | `WARNING` | `brand` is empty after normalization |
-| `BRAND_VALUE_CANONICAL` | `PASS` | canonical `Без товарного знака` |
-| `BRAND_VALUE_CONFIG_MISSING` | `NOT_CHECKED` | approved stop list is not configured |
-| `BRAND_VALUE_FORBIDDEN` | `WARNING` | exact match with a configured stop phrase |
-| `BRAND_VALUE_SIMILAR` | `REVIEW` | distance is within that phrase's configured threshold |
-| `BRAND_VALUE_OK` | `PASS` | configured rules ran and found no match |
-
-`PASS` only means that this check found no configured forbidden value. It does not confirm the legal status of a
-brand. A similar match is sent to review and does not modify the card.
-
-Explanations for empty and exactly forbidden values recommend the canonical fallback `Без товарного знака` when
-the product has no trademark. A similar-value explanation keeps the submitted value, matched stop phrase,
-distance and threshold, and presents the same fallback as a conditional manual-review recommendation.
-
-### Preliminary candidates
-
-`PROPOSED_BRAND_STOP_PHRASES_V1` is proposed for review and has not been approved by the team. It is kept in
-`text.brand_value.proposed`, is not re-exported from `text.brand_value`, and is not runtime configuration unless a
-caller explicitly builds and passes it. Source `A` means the task author's working hypothesis; source `X` means
-the supplied export `Косметика и парфюмерия (все атрибуты).xlsx`. Counts use its three non-overlapping general
-sheets, normalize case and whitespace, and keep punctuation.
-
-| Proposed phrase | Count | Source | Mode | Preliminary max distance |
-|---|---:|---|---|---:|
-| `отсутствует` | 20135 | A, X | Jaro-Winkler | 0.07 |
-| `нет товарного знака` | 5205 | X | Jaro-Winkler | 0.06 |
-| `без бренда` | 1154 | A, X | Jaro-Winkler | 0.05 |
-| `без торговой марки` | 5 | A, X | Jaro-Winkler | 0.05 |
-| `без товарной марки` | 9 | X | Jaro-Winkler | 0.05 |
-| `товарный знак отсутствует` | 19 | A, X | Jaro-Winkler | 0.06 |
-| `нет` | 2230 | A, X | Exact | - |
-| `без знака` | 2069 | X | Exact | - |
-| `без тм` | 100 | A, X | Exact | - |
-| `без тз` | 83 | X | Exact | - |
-| `нет бренда` | 13 | X | Exact | - |
-| `не указан` | 0 | A | Exact | - |
-| `не указано` | 2 | X | Exact | - |
-| `без марки` | 0 | A | Exact | - |
-| `б/н` | 0 | A | Exact | - |
-| `no brand` | 1 | A, X | Exact | - |
-| `no name` | 14 | A, X | Exact | - |
-| `noname` | 3 | A, X | Exact | - |
-| `честный знак` | 289 | A, X | Exact | - |
-| `-` | 144 | X | Exact | - |
-| `n/a` | 6 | X | Exact | - |
-| `none` | 1 | X | Exact | - |
-| `нет в справочнике` | 5 | X | Exact | - |
-| `без названия бренда` | 10 | X | Exact | - |
-| `без указания бренда` | 11 | X | Exact | - |
-| `товарного знака нет` | 1 | X | Exact | - |
-
-The canonical value `без товарного знака` occurs 23277 times and remains allowed. Its spelling variants are a
-separate review problem and are not stop phrases. Ambiguous values such as `noname pr`, observed 130 times, are not
-included in V1.
-
-The supplied CSV contains 47 malformed multiline `brand` records caused by unclosed quoting. Some values absorb
-subsequent product rows and reach 31460 characters. These records were not silently repaired and were excluded as
-a source of authoritative frequencies. The XLSX source has 37 multiline brand cells and a maximum brand length of
-200 characters.
-
-Jaro-Winkler is spelling similarity, not semantic matching. A shared fuzzy threshold is unsafe: for example,
-`нет` and `не` have distance about `0.0889`, while `noname` and the possible brand `Noeme` have distance about
-`0.1422`. Short stop phrases should remain exact-only unless separately evaluated against labeled data.
+| `check_id` | What it checks |
+|---|---|
+| `gtin_format` | GTIN format |
+| [`brand_value`](../docs/checks/brand_value.md) | Forbidden brand values |
+| `trademark_consistency` | The brand matches the product name |
+| `barcode_on_photo` | The barcode on the photos |
+| `volume_vs_name` | The volume in the name matches the attribute |
+| [`image_quality`](../docs/checks/image_quality.md) | Photo quality |
+| [`image_origin`](../docs/checks/image_origin.md) | AI-generated photos (Community Forensics) |
+| [`generated_photo`](../docs/checks/generated_photo.md) | AI-generated photos (Cogniflex models) |
+| [`background`](../docs/checks/background.md) | Photo background and foreign objects |
+| [`perfumery_type`](../docs/checks/perfumery_type.md) | Perfumery type in the name and attribute |
+| `name_composition` | Name composition |
+| [`hidden_characters`](../docs/checks/hidden_characters.md) | Invisible characters and mixed alphabets |
+| [`ai_leakage`](../docs/checks/ai_leakage.md) | Leftovers of AI-written text |
 
 ## Dependencies
 
@@ -256,7 +161,9 @@ on their own.
 | `trademark-consistency/` | `text/trademark_consistency` | [carat-team/trademark-consistency](https://huggingface.co/carat-team/trademark-consistency) |
 | `image-origin/` | `vision/image_origin` | [carat-team/image-origin](https://huggingface.co/carat-team/image-origin) |
 | `frame-classifier/` | no check yet | [carat-team/frame-classifier](https://huggingface.co/carat-team/frame-classifier) |
-| `perfume-type-classifier/` | `text/perfumery_type` | not uploaded yet, see [below](#perfume-type-classifier) |
+| `image-detector/` | `vision/generated_photo` | [cogniflex/image-detector](https://huggingface.co/cogniflex/image-detector) |
+| `yunet/` | `vision/generated_photo` (face detection) | [opencv/face_detection_yunet](https://huggingface.co/opencv/face_detection_yunet), MIT |
+| `perfume-type-classifier/` | `text/perfumery_type` | not uploaded yet, see [perfumery_type](../docs/checks/perfumery_type.md) |
 
 ### Downloading
 
@@ -301,89 +208,3 @@ scripts next to the weights.
    A `url` ending in `.zip` is unpacked, and the checksum applies to the extracted file.
 3. Set `WEIGHTS_SUBDIRECTORY` next to the model code to the same name.
 4. Add a row to the table above.
-
-## Perfume type classifier
-
-`PerfumeryTypeCheck` version 2 runs the model only when explicit type markers are absent.
-The model is not on Hugging Face yet: copy `model.json` into `weights/perfume-type-classifier/` by hand. Missing
-weights give `NOT_CHECKED`.
-Source: local export from customer data supplied by the team, obtained from the model author.
-SHA-256: `e76147233321191f173554b540b5bfdaf672e718262fa426fb07b3f1a9251800`.
-See [training and export](../model/training/perfume_type_classifier/README.md)
-for preprocessing, thresholds, reproduction, CPU measurements and limitations.
-
-## Photo origin (Taiga #99)
-
-ImageOriginCheck runs a local Community Forensics Frontier ViT-S/16 classifier.
-It decodes JPEG, PNG or WebP to RGB, resizes the shorter edge to 440 px, takes
-one 384 px center crop and applies ImageNet normalization. It uses one lazy
-ONNX Runtime CPU session with one inference thread. The check analyzes pixels.
-
-- WARNING / IMAGE_ORIGIN_AI_SIGNAL: the model reached the reference logit
-  threshold 1.359375. Send the finding to manual review.
-- REVIEW / IMAGE_ORIGIN_INCONCLUSIVE: the available photos yielded no strong signal.
-- REVIEW / IMAGE_ORIGIN_UNSUPPORTED_PHOTO: an image could not be decoded or is
-  animated, below 224 px on the short edge, above 12 MP, or wider than 8:1 in either orientation.
-- NOT_CHECKED / IMAGE_ORIGIN_NO_PHOTOS or IMAGE_ORIGIN_WEIGHTS_MISSING: upload a
-  photo or provision model weights. A damaged or unexpected model file is an operational failure.
-
-The INT8 artifact is downloaded into
-`<WEIGHTS_DIR>/image-origin/community-forensics-frontier-int8.onnx`. It is our build of
-[Community Forensics Frontier, immutable revision](https://huggingface.co/Thermostatic/community-forensics-frontier-detector-2026-08/tree/16db135220b318d811b207db576d90368980b595).
-The expected INT8 SHA-256 is
-6c5720f444c400bdfd8bf369ae151de7b736d6749a9ec72da343fb392cafe4eb
-(22,922,295 bytes). The separate weight build uses ONNX 1.22.0, ONNX Runtime
-1.31.1, per-channel dynamic INT8 quantization of 48 constant-weight MatMul
-operations and reduced-range weights. The runtime uses the existing vision extra.
-
-The threshold comes from the upstream model. Validate its behavior on labeled
-Carat cards before using the result beyond manual triage. A classifier signal
-is statistical. It can miss generated areas or fire on camera photos.
-
-## Photo quality preprocessing
-
-`ImageQualityCheck` version 3 applies EXIF orientation, composites transparency on
-white, and bounds the working image to 1024 pixels before creating composite and BGR
-copies. JPEG draft decoding reduces the source buffer where supported; PNG still
-needs its source pixels decoded; palette/binary/16-bit modes and color-key alpha are normalized before filtered resizing. Resolution uses the original oriented dimensions,
-not the working copy. Existing metric thresholds are retained. Findings include
-the photo number, original dimensions, measured value and configured reference
-values. Known malformed-image decoder and OpenCV errors return REVIEW per photo;
-unexpected runtime/resource failures remain ERROR from the backend runner.
-
-### Background segmentation
-
-`get_checks(weights_dir)` registers `background` and reads
-`<weights_dir>/isnet/isnet-general-use.onnx` lazily. The backend passes
-`settings.weights.dir` (configured by `WEIGHTS_DIR`). With no model installed,
-the check returns `NOT_CHECKED` / `BACKGROUND_WEIGHTS_MISSING`; it never downloads weights.
-
-- Source: [rembg ISNet general-use release](https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx).
-- Filename: `isnet-general-use.onnx`; target: `weights/isnet/isnet-general-use.onnx`.
-- MD5 published by rembg: `fc16ebd8b0c10d971d3513d564d01e29`.
-- SHA256 verified during migration: `60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a`.
-
-Version 2 uses CPU ISNet with RGB Lanczos 1024x1024 preprocessing from rembg's
-`DisSession`: divide by the image maximum and subtract 0.5, normalize the output
-mask to 0..255, then resize to the working image. Analysis uses an RGB copy with
-long side at most 512, EXIF orientation applied and transparency on white.
-Masks use threshold 127. Components at least 10% of the largest are parts of the
-product (for example bottle and box); smaller objects covering at least 0.5%
-of the frame are foreign. A quadratic Lab background model permits soft gradients;
-the original delta-E thresholds (10 and 25), 95% uniformity and 2% maximum edge
-density are retained. Clean, noisy/foreign, and undecidable photos map to
-`PASS`, `WARNING`, and `REVIEW`; a warning takes precedence across photos.
-
-`vision.background.cutout.cutout_product(image, mask)` preserves the original
-pure product crop helper with soft alpha. Publishing edited photos through an
-API is a separate task; this PR uses the existing card-check endpoint.
-The old Java/gRPC implementation is replaced, not run alongside the Python backend.
-
-Version 2 bounds the image before white compositing and subsequent RGB copies,
-using JPEG draft decoding where supported. Palette/binary/16-bit sources and color-key alpha are converted
-before filtered resizing, preserving the same model input for identical pixels.
-PNG still needs its source pixels decoded. Known malformed EXIF/image errors
-return REVIEW for the affected photo; the final finding names its photo position.
-An installed but broken model remains an operational ERROR from the runner,
-rather than being reported as an absent model. Geometry/color diagnostics and the
-cutout helper are retained for research and the follow-up photo-editing task.

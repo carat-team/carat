@@ -1,0 +1,7 @@
+# Markdown in a card field (Cogniflex T13).
+# One regular expression per line, matched against normalized text (see patterns.py).
+
+\*\*[^*\n]+\*\*
+__[^_\n]+__
+`[^`\n]+`
+(?:^|\n) ?(?:#{1,6} |[-*+] )

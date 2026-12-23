@@ -55,6 +55,7 @@ Rules for reviewing a pull request in the Carat repository. Used by human review
 - PR not targeting `dev`, or commits made directly to `dev` / `master`.
 - Version changed in only some of `backend/pyproject.toml`, `algorithms/pyproject.toml`, `frontend/package.json`.
 - Edits to `AGENTS.md`, `CLAUDE.md`, CI, release workflows, Dockerfiles or compose without a reason in the PR.
+- Details of one check or feature added to a project README (see "Documentation" in `AGENTS.md`).
 
 ## Frontend
 

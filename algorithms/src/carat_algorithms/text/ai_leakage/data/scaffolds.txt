@@ -1,0 +1,15 @@
+# Openers and closers of a chat answer (Cogniflex T2). English from Cogniflex, Russian added.
+# One regular expression per line, matched against normalized text (see patterns.py).
+
+(?:^|\n) ?(?:certainly|sure|absolutely|of course|great question|good question|great choice|happy to help|no problem) ?[!.,:]
+\bhere (?:is|are) (?:the |your )?[^.\n]{0,40}\byou(?:'ve| have)? requested\b
+\bhere(?: is|'s| are) (?:the |a |an |your )?(?:rewritten|improved|updated|revised|suggested|new) (?:text|version|name|title|description|options?)\b
+\b(?:i hope this helps|hope this helps|is there anything else|let me know if (?:you|there'?s)|feel free to (?:ask|reach out|let me know|modify|adjust))\b
+\brewrite the following\b
+(?:^|\n) ?(?:конечно|разумеется|безусловно|отличный вопрос|хороший вопрос|с удовольствием|с радостью|без проблем) ?[!.,:]
+\bвот (?:несколько )?(?:ваш\w* |готов\w+ |подходящ\w+ |возможн\w+ |улучшенн\w+ |исправленн\w+ |нов\w+ )?(?:вариант|наименовани|названи|описани|текст|карточк)\w*
+\bнадеюсь,? (?:это|мой ответ) (?:поможет|будет полезно|было полезно|полезно)
+\bесли (?:вам )?(?:нужн|понадоб)\w* (?:что-(?:то|нибудь) еще|еще|другие варианты|помощь|дополнительн\w+)
+\b(?:дайте знать|обращайтесь|пишите),? если\b
+\bесли хотите,? (?:я )?(?:могу|можно)\b
+\bмогу (?:предложить|подобрать|сделать|написать) (?:еще|другие|несколько) вариант\w*

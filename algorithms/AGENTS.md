@@ -42,6 +42,8 @@ layout. Human guide with a full example: `README.md` and `docs/how-to-add-a-chec
 4. Bump `algorithm_version` by 1 on any change that can alter a result (rule, threshold, model, preprocessing).
 5. Register in `core/registry.py` (import inside `get_checks()`); unregistered checks do not run.
 6. Tests, then `just algorithms check`. PR description: Taiga link and the requirement from `docs/requirements.md`.
+7. Document details in `docs/checks/<check_id>.md` and add the check to the "Checks" table in `README.md`. No
+   per-check sections in the README.
 
 ## Statuses
 
