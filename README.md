@@ -36,8 +36,9 @@ weights and measurements; nothing imports it.
 docker compose up --build
 ```
 
-Compose starts PostgreSQL, RustFS (S3-compatible photo storage), a one-off migration container and the backend.
-The API listens on `http://localhost:8080` and `/docs` shows the interactive API.
+Compose starts PostgreSQL, RustFS (S3-compatible photo storage), a one-off migration container, the backend and
+the website. The website is on `http://localhost:3000` (`WEBSITE_PORT`). The API listens on
+`http://localhost:8080`, this machine only, and `/docs` shows the interactive API.
 
 ## Develop
 
