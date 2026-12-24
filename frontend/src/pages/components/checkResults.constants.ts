@@ -1,5 +1,21 @@
 import type { CheckResult } from '@/api/products';
 
+export const CHECK_LABELS: Record<string, string> = {
+  gtin_format: 'Формат GTIN',
+  brand_value: 'Корректность бренда',
+  trademark_consistency: 'Бренд в наименовании',
+  barcode_on_photo: 'Штрихкод на фото',
+  volume_vs_name: 'Объём в наименовании',
+  image_quality: 'Качество фото',
+  image_origin: 'Происхождение фото',
+  generated_photo: 'Признаки генерации фото',
+  background: 'Фон на фото',
+  perfumery_type: 'Тип парфюмерии',
+  name_composition: 'Состав наименования',
+  hidden_characters: 'Скрытые символы',
+  ai_leakage: 'Следы ответа ИИ в тексте',
+};
+
 export const CHECK_STATUS_LABELS: Record<CheckResult['status'], string> = {
   PASS: 'Пройдена',
   WARNING: 'Предупреждение',

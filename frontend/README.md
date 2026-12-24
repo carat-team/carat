@@ -15,4 +15,3 @@ yarn dev
 The dev server proxies `/api` to the backend on `BACKEND_PORT` (default `8080`).
 
 The REST contract with the backend is in [docs/api.md](../docs/api.md).
-

@@ -1,5 +1,5 @@
 import type { CheckResult } from '@/api/products';
-import { CHECK_FIELD_LABELS, CHECK_STATUS_LABELS } from './checkResults.constants';
+import { CHECK_FIELD_LABELS, CHECK_LABELS, CHECK_STATUS_LABELS } from './checkResults.constants';
 
 type CheckResultsProps = {
   results: CheckResult[];
@@ -39,7 +39,8 @@ export const CheckResults = ({ results, resultsByField }: CheckResultsProps) => 
             {checks.map((check) => (
               <li key={check.check_id} className="space-y-1 py-2 text-sm">
                 <p className="font-medium">
-                  {CHECK_STATUS_LABELS[check.status]} · {check.check_id}
+                  {CHECK_STATUS_LABELS[check.status]} ·{' '}
+                  {CHECK_LABELS[check.check_id] ?? check.check_id}
                 </p>
                 <p>{check.explanation}</p>
                 {!resultsByField && check.field_refs.length > 0 && (
@@ -48,7 +49,9 @@ export const CheckResults = ({ results, resultsByField }: CheckResultsProps) => 
                     {check.field_refs.map((field) => CHECK_FIELD_LABELS[field] ?? field).join(', ')}
                   </p>
                 )}
-                <p className="text-xs text-slate-500">{check.reason_code}</p>
+                <p className="text-xs wrap-anywhere text-slate-500">
+                  {check.check_id} · {check.reason_code}
+                </p>
               </li>
             ))}
           </ul>

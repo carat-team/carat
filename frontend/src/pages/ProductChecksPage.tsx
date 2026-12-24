@@ -2,10 +2,11 @@ import type { Nullable } from '@/types/common';
 import { productErrorMessage, productsApi, type CheckResult, type CheckRun } from '@/api/products';
 import { Button, Card, Container } from '@/components/ui';
 import { useEffect, useState } from 'react';
-import { IconArrowLeft, IconFileDescription, IconPlayerPlay } from '@tabler/icons-react';
+import { IconArrowLeft, IconFileDescription } from '@tabler/icons-react';
 import { useLocation } from 'wouter';
 import { ProductModeration } from './components/ProductModeration';
 import { CheckResults } from './components/CheckResults';
+import { CheckSelection } from './components/CheckSelection';
 
 import { CHECK_DATE_FORMAT } from './components/checkResults.constants';
 
@@ -37,11 +38,11 @@ export const ProductChecksPage = ({ productId, isAdmin }: ProductChecksPageProps
     return () => controller.abort();
   }, [productId]);
 
-  const runChecks = async () => {
+  const runChecks = async (checkIds: string[]) => {
     setRunning(true);
     setErrorMessage('');
     try {
-      const results = await productsApi.runChecks(productId);
+      const results = await productsApi.runChecks(productId, checkIds);
       setLatestResults(results);
       setSelectedId('');
       try {
@@ -90,18 +91,10 @@ export const ProductChecksPage = ({ productId, isAdmin }: ProductChecksPageProps
               <IconFileDescription size={18} aria-hidden="true" />
               Открыть карточку
             </Button>
-            <Button
-              type="button"
-              className="px-5"
-              onClick={runChecks}
-              disabled={running || history === null}
-            >
-              <IconPlayerPlay size={18} aria-hidden="true" />
-              {running ? 'Выполняются проверки…' : 'Запустить проверки'}
-            </Button>
           </div>
         </div>
         <ProductModeration isAdmin={isAdmin} productId={productId} running={running} />
+        <CheckSelection running={running} loadingHistory={history === null} onRun={runChecks} />
 
         <Card className="flex flex-col gap-4">
           {history === null && <p role="status">Загрузка истории…</p>}
@@ -137,6 +130,7 @@ export const ProductChecksPage = ({ productId, isAdmin }: ProductChecksPageProps
           )}
           {checkedPhotoCount !== undefined && (
             <div className="rounded-md bg-slate-50 p-3 text-sm text-slate-700">
+              <p>Проверок в запуске: {results?.length}</p>
               <p>Фото на момент проверки: {checkedPhotoCount}</p>
             </div>
           )}
