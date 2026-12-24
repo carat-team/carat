@@ -38,5 +38,24 @@ def test_crashing_check_becomes_error_and_others_still_run() -> None:
     assert passed.status is CheckStatus.PASS
 
 
+def test_selection_skips_disabled_checks_and_reuses_the_original_runner() -> None:
+    class CountingCheck(PassingCheck):
+        check_id = "counting"
+        calls = 0
+
+        def run(self, card: ProductCard) -> CheckResult:
+            self.calls += 1
+            return super().run(card)
+
+    disabled = CountingCheck()
+    runner = CheckRunner([CrashingCheck(), disabled, PassingCheck()])
+    selected = runner.select(["always_pass", "always_crash"])
+
+    assert [result.status for result in selected.run(ProductCard())] == [CheckStatus.ERROR, CheckStatus.PASS]
+    assert disabled.calls == 0
+    assert len(runner.run(ProductCard())) == 3
+    assert disabled.calls == 1
+
+
 def test_runner_without_checks_returns_empty_list() -> None:
     assert CheckRunner([]).run(ProductCard()) == []

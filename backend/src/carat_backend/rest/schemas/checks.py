@@ -8,6 +8,12 @@ from carat_backend.domain.models import CheckRun, ProductStatus
 from carat_backend.rest.schemas.common import ApiModel
 
 
+class CheckSelection(ApiModel):
+    """Непустой список уникальных идентификаторов из GET /api/checks."""
+
+    check_ids: list[str]
+
+
 class PhotoSnapshotOut(ApiModel):
     id: uuid.UUID
     perspective: str

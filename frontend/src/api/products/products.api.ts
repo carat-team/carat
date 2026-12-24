@@ -4,6 +4,7 @@ import { apiClient } from '../client';
 import type {
   CheckResult,
   CheckRun,
+  ProductPhotoResponse,
   ProductRequestData,
   ProductStatusChange,
   ProductResponse,
@@ -64,9 +65,46 @@ export const productsApi = {
     return response.data;
   },
 
-  runChecks: async (id: string) => {
+  uploadPhoto: async (id: string, file: File, perspective: string, packageId: string) => {
+    const data = new FormData();
+    data.append('file', file);
+    data.append('perspective', perspective);
+    if (packageId) data.append('packageId', packageId);
+
+    const response = await apiClient.post<ProductPhotoResponse>(
+      `/api/products/${encodeURIComponent(id)}/photos`,
+      data,
+    );
+    return response.data;
+  },
+
+  getPhotoContent: async (id: string, photoId: string, signal: AbortSignal) => {
+    const response = await apiClient.get<Blob>(
+      `/api/products/${encodeURIComponent(id)}/photos/${encodeURIComponent(photoId)}/content`,
+      { responseType: 'blob', signal },
+    );
+    return response.data;
+  },
+
+  deletePhoto: async (id: string, photoId: string) => {
+    try {
+      await apiClient.delete(
+        `/api/products/${encodeURIComponent(id)}/photos/${encodeURIComponent(photoId)}`,
+      );
+    } catch (error) {
+      if (!isAxiosError(error) || error.response?.status !== 404) throw error;
+    }
+  },
+
+  getCheckIds: async (signal: AbortSignal) => {
+    const response = await apiClient.get<string[]>('/api/checks', { signal });
+    return response.data;
+  },
+
+  runChecks: async (id: string, checkIds: string[]) => {
     const response = await apiClient.post<CheckResult[]>(
       `/api/products/${encodeURIComponent(id)}/check`,
+      { checkIds },
     );
     return response.data;
   },
