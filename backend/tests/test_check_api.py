@@ -1,6 +1,7 @@
 import io
 import uuid
 
+import pytest
 from carat_algorithms.core import get_checks
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -15,6 +16,40 @@ def test_check_returns_one_result_per_registered_check(client: TestClient) -> No
     results = response.json()
     assert [result["check_id"] for result in results] == [check.check_id for check in get_checks()]
     assert set(results[0]) == {"check_id", "status", "reason_code", "explanation", "field_refs", "algorithm_version"}
+
+
+def test_check_selection_applies_to_one_run_and_its_history(client: TestClient) -> None:
+    check_ids = [check.check_id for check in get_checks()]
+    assert client.get("/api/checks").json() == check_ids
+    product_id = client.post("/api/products").json()["id"]
+    path = f"/api/products/{product_id}/check"
+
+    selected = client.post(path, json={"checkIds": ["volume_vs_name", "gtin_format"]})
+
+    assert selected.status_code == 200
+    assert [result["check_id"] for result in selected.json()] == ["gtin_format", "volume_vs_name"]
+    (run,) = client.get(f"{path}/history").json()
+    assert run["results"] == selected.json()
+    assert run["resultsByField"]["photos"] == []
+    assert run["resultsByField"]["gtin"] == [selected.json()[0]]
+    assert [result["check_id"] for result in client.post(path).json()] == check_ids
+
+
+@pytest.mark.parametrize(
+    "check_ids",
+    [[], ["gtin_format", "missing"], ["gtin_format", "gtin_format"], None, "gtin_format"],
+    ids=["empty", "unknown", "duplicate", "null", "string"],
+)
+def test_invalid_selection_does_not_record_a_run(client: TestClient, check_ids: object) -> None:
+    product_id = client.post("/api/products").json()["id"]
+    path = f"/api/products/{product_id}/check"
+
+    response = client.post(path, json={"checkIds": check_ids})
+
+    assert response.status_code == 422
+    assert response.json()["error"] == "VALIDATION_ERROR"
+    assert "checkIds" in response.json()["fields"]
+    assert client.get(f"{path}/history").json() == []
 
 
 def test_check_of_unknown_product_returns_404(client: TestClient) -> None:

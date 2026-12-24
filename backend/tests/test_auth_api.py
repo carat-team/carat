@@ -21,6 +21,7 @@ PHOTO_ID = uuid.uuid4()
 
 # Every route that needs a login; none of them may answer without one, whatever else is wrong with the request
 PROTECTED_ROUTES = [
+    ("GET", "/api/checks"),
     ("GET", "/api/products"),
     ("POST", "/api/products"),
     ("GET", f"/api/products/{PRODUCT_ID}"),
