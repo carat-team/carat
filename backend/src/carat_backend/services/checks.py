@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from carat_algorithms.core import CardPhoto, Check, CheckResult, CheckStatus, ProductCard
 
 from carat_backend.domain.auth import User
-from carat_backend.domain.errors import ConflictError, PhotoObjectMissingError
+from carat_backend.domain.errors import ConflictError, InvalidInputError, PhotoObjectMissingError
 from carat_backend.domain.models import CheckRun
 from carat_backend.services.products import ProductService
 from carat_backend.storage.database import SessionFactory
@@ -20,10 +20,25 @@ CHECK_CRASHED = "CHECK_CRASHED"
 
 
 class CheckRunner:
-    """Runs every check on a card. A crashing check becomes an ERROR result, never a failed request."""
+    """Runs checks in registry order. A crashing check becomes an ERROR result, never a failed request."""
 
     def __init__(self, checks: Sequence[Check]) -> None:
-        self._checks = checks
+        self._checks = tuple(checks)
+
+    def check_ids(self) -> list[str]:
+        return [check.check_id for check in self._checks]
+
+    def select(self, check_ids: Sequence[str]) -> "CheckRunner":
+        """Reuse the registered instances without changing the selection for concurrent requests."""
+        requested = set(check_ids)
+        if not requested:
+            raise InvalidInputError({"checkIds": "Выберите хотя бы одну проверку"})
+        if len(requested) != len(check_ids):
+            raise InvalidInputError({"checkIds": "Идентификаторы проверок не должны повторяться"})
+        selected = [check for check in self._checks if check.check_id in requested]
+        if len(selected) != len(requested):
+            raise InvalidInputError({"checkIds": "Неизвестный идентификатор проверки"})
+        return CheckRunner(selected)
 
     def run(self, card: ProductCard) -> list[CheckResult]:
         return [self._run_one(check, card) for check in self._checks]
@@ -67,8 +82,14 @@ class CheckService:
         self._session_factory = session_factory
         self._semaphore = threading.BoundedSemaphore(concurrency)
 
-    def check(self, product_id: uuid.UUID, actor: User | None = None) -> list[CheckResult]:
+    def check_ids(self) -> list[str]:
+        return self._runner.check_ids()
+
+    def check(
+        self, product_id: uuid.UUID, actor: User | None = None, *, check_ids: Sequence[str] | None = None
+    ) -> list[CheckResult]:
         product = self._products.get(product_id, actor)
+        runner = self._runner if check_ids is None else self._runner.select(check_ids)
         # The limit covers photo loading too, so waiting requests hold no photo bytes in memory
         with self._semaphore:
             try:
@@ -84,7 +105,7 @@ class CheckService:
                 raise ConflictError(
                     "Фото отсутствует в хранилище. Удалите его из карточки и загрузите заново."
                 ) from None
-            results = self._runner.run(ProductCard.model_validate({**product.attributes, "photos": photos}))
+            results = runner.run(ProductCard.model_validate({**product.attributes, "photos": photos}))
         with self._session_factory.begin() as session:
             CheckRunRepository(session).add(product, results)
         return results
