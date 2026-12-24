@@ -1,6 +1,13 @@
 import type { ProductVolume } from '@/types';
 import type { Nullable } from '@/types/common';
 
+export type ProductFormPhoto = {
+  file: Nullable<File>;
+  perspective: string;
+  packageId: string;
+  stored?: { productId: string; id: string };
+};
+
 // UI form values. An empty volume input is represented by null.
 export type ProductFormValues = {
   fullName: string;
@@ -14,9 +21,5 @@ export type ProductFormValues = {
   packageType: string;
   packMaterial: string;
   standardNumber: string[];
-  photos: {
-    file: Nullable<File>;
-    perspective: string;
-    packageId: string;
-  }[];
+  photos: ProductFormPhoto[];
 };

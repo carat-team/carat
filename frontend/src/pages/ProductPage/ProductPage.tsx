@@ -1,22 +1,25 @@
 import { productErrorMessage, productsApi } from '@/api/products';
 import { Container } from '@/components/ui';
 import type { CardStatus } from '@/types';
-import { STATUS_LABELS } from '../components/constants';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FormProvider } from 'react-hook-form';
 import { Redirect, Route, Switch, useLocation, useRoute } from 'wouter';
 import { ProductEditPrompt, ProductPageFooter, ProductStepper } from './components';
+import { STATUS_LABELS } from '../components/constants';
 import { PRODUCT_STEPS } from './constants';
-import { attributesToForm, formToAttributes } from './form/attributes';
+import { attributesToForm, formToAttributes, photoToForm } from './form/attributes';
+import { savePhotos } from './form/savePhotos';
+import type { ProductFormValues } from './form/types';
 import { useProductForm } from './form/useProductForm';
 
-type ProductPageProps = {
-  productId?: string;
-};
+type ProductPageProps = { productId?: string };
 
 export const ProductPage = ({ productId }: ProductPageProps) => {
   const form = useProductForm();
-  const { reset, handleSubmit, formState } = form;
+  const { reset, handleSubmit, formState, setValue } = form;
+  const saving = useRef(false);
+  const savedProductId = useRef(productId);
+  const knownPhotoIds = useRef(new Set<string>());
   const [status, setStatus] = useState<CardStatus>('draft');
   const [editing, setEditing] = useState(false);
   const readOnly = !editing && (status === 'published' || status === 'on_moderation');
@@ -32,10 +35,16 @@ export const ProductPage = ({ productId }: ProductPageProps) => {
 
     productsApi
       .getProduct(productId, controller.signal)
-      .then(({ attributes, status }) => {
+      .then(({ id, attributes, status, photos = [] }) => {
         if (controller.signal.aborted) return;
         setStatus(status);
-        reset(attributesToForm(attributes));
+        knownPhotoIds.current = new Set(photos.map((photo) => photo.id));
+        reset(
+          attributesToForm(
+            attributes,
+            photos.map((photo) => photoToForm(id, photo)),
+          ),
+        );
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
@@ -49,23 +58,56 @@ export const ProductPage = ({ productId }: ProductPageProps) => {
     return () => controller.abort();
   }, [productId, reset]);
 
-  const save = handleSubmit(async (values) => {
+  const save = async (values: ProductFormValues, openChecks: boolean) => {
     setSaveError('');
-    try {
-      const productData = { attributes: formToAttributes(values) };
-      const product = productId
-        ? await productsApi.updateProduct(productId, productData)
-        : await productsApi.createProduct(productData);
-      navigate(`~/product/${product.id}/saved`, {
-        state: {
-          statusLabel: STATUS_LABELS[product.status],
-          draftProductName: productData.attributes.fullName ?? '',
-        },
-      });
-    } catch (error) {
-      setSaveError(productErrorMessage(error, 'Не удалось сохранить карточку. Повторите попытку.'));
+    if (values.photos.some((photo) => photo.file && !photo.perspective)) {
+      setSaveError('Укажите ракурс для каждого выбранного фото.');
+      navigate('/photos');
+      return;
     }
-  });
+
+    let fallback = 'Не удалось сохранить карточку. Повторите попытку.';
+    try {
+      const currentId = savedProductId.current;
+      const productData = { attributes: formToAttributes(values) };
+      const product = currentId
+        ? await productsApi.updateProduct(currentId, productData)
+        : await productsApi.createProduct(productData);
+      savedProductId.current = product.id;
+
+      fallback =
+        'Поля карточки сохранены. Не удалось завершить сохранение фотографий. Повторите попытку.';
+      const photosChanged = await savePhotos(
+        product.id,
+        values.photos,
+        knownPhotoIds.current,
+        setValue,
+      );
+
+      if (openChecks) {
+        navigate(`~/product/${product.id}/checks`);
+      } else {
+        navigate(`~/product/${product.id}/saved`, {
+          state: {
+            statusLabel: STATUS_LABELS[photosChanged ? 'draft' : product.status],
+            draftProductName: productData.attributes.fullName ?? '',
+          },
+        });
+      }
+    } catch (error) {
+      setSaveError(productErrorMessage(error, fallback));
+    }
+  };
+
+  const submit = async (openChecks = false) => {
+    if (readOnly || saving.current) return;
+    saving.current = true;
+    try {
+      await handleSubmit((values) => save(values, openChecks))();
+    } finally {
+      saving.current = false;
+    }
+  };
 
   if (loading) return <p role="status">Загрузка карточки…</p>;
   if (loadError) return <p role="alert">{loadError}</p>;
@@ -133,7 +175,10 @@ export const ProductPage = ({ productId }: ProductPageProps) => {
             prevLabel={prevStep?.title ?? 'Каталог'}
             nextHref={nextHref}
             nextLabel={nextStep?.title}
-            onSave={!readOnly && index >= 0 ? save : undefined}
+            onSave={!readOnly && index >= 0 ? () => submit() : undefined}
+            onSaveAndChooseChecks={
+              !readOnly && currentStep.id === 'photos' ? () => submit(true) : undefined
+            }
             saving={formState.isSubmitting}
             saveLabel={isLastStep ? 'Сохранить карточку' : 'Сохранить черновик'}
           />
