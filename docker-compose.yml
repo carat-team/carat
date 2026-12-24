@@ -58,8 +58,12 @@ services:
     image: carat-backend:latest
     container_name: carat-backend
     ports:
-      - "${BACKEND_PORT:-8080}:8080"
-    environment: *backend-env
+      # Local only: a direct client would arrive from a trusted gateway and could fake its IP
+      - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
+    environment:
+      <<: *backend-env
+      # Only proxies on the compose network may pass the client IP, which the login limiter counts by
+      FORWARDED_ALLOW_IPS: 172.30.80.0/24
     volumes:
       - ./backend/settings.toml:/app/settings.toml:ro
       - ./algorithms/weights:/app/weights:ro
@@ -77,6 +81,25 @@ services:
       # The app starts listening only after the models are loaded
       start_period: 60s
     restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    image: carat-frontend:latest
+    container_name: carat-frontend
+    ports:
+      # IPv4 only: Docker relays IPv6 from the gateway address, which is trusted
+      - "0.0.0.0:${WEBSITE_PORT:-3000}:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.80.0/24
 
 volumes:
   postgres_data:
