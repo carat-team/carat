@@ -64,9 +64,15 @@ export const productsApi = {
     return response.data;
   },
 
-  runChecks: async (id: string) => {
+  getCheckIds: async (signal: AbortSignal) => {
+    const response = await apiClient.get<string[]>('/api/checks', { signal });
+    return response.data;
+  },
+
+  runChecks: async (id: string, checkIds: string[]) => {
     const response = await apiClient.post<CheckResult[]>(
       `/api/products/${encodeURIComponent(id)}/check`,
+      { checkIds },
     );
     return response.data;
   },
