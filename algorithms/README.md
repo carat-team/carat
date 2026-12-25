@@ -133,7 +133,7 @@ The core install is small (pydantic) so the backend and the tests start fast. He
 | Extra | For | Install |
 |---|---|---|
 | `vision` | Pillow, zxing-cpp, NumPy, OpenCV headless and ONNX Runtime (CPU) | `uv sync --extra vision` |
-| `ml` | Model-based readers: EasyOCR on CPU torch | `uv sync --extra ml` |
+| `ml` | Model-based readers: EasyOCR and timm (Sepia Image Lite) on CPU torch | `uv sync --extra ml` |
 
 Add a dependency with `uv add <package>` or `uv add --optional vision <package>`, and commit `uv.lock` with
 `pyproject.toml`. Ask the team before adding anything that pulls in torch: it dominates the image size and memory.
@@ -161,8 +161,7 @@ on their own.
 | `trademark-consistency/` | `text/trademark_consistency` | [carat-team/trademark-consistency](https://huggingface.co/carat-team/trademark-consistency) |
 | `image-origin/` | `vision/image_origin` | [carat-team/image-origin](https://huggingface.co/carat-team/image-origin) |
 | `frame-classifier/` | no check yet | [carat-team/frame-classifier](https://huggingface.co/carat-team/frame-classifier) |
-| `image-detector/` | `vision/generated_photo` | [cogniflex/image-detector](https://huggingface.co/cogniflex/image-detector) |
-| `yunet/` | `vision/generated_photo` (face detection) | [opencv/face_detection_yunet](https://huggingface.co/opencv/face_detection_yunet), MIT |
+| `sepia-image-lite/` | `vision/generated_photo` | [cogniflex/sepia-image-lite](https://huggingface.co/cogniflex/sepia-image-lite), Apache-2.0 |
 | `perfume-type-classifier/` | `text/perfumery_type` | not uploaded yet, see [perfumery_type](../docs/checks/perfumery_type.md) |
 
 ### Downloading
