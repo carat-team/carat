@@ -1,17 +1,17 @@
 from pathlib import Path
 
 from carat_algorithms.core import CheckResult, CheckStatus, ProductCard
-from carat_algorithms.vision.generated_photo.detector import ResnetDetector, UnsupportedPhotoError
+from carat_algorithms.vision.generated_photo.detector import GENERATED_PROBABILITY, SepiaDetector, UnsupportedPhotoError
 
 
 class GeneratedPhotoCheck:
-    """The Cogniflex photo classifiers: a second, independent signal next to image_origin."""
+    """The Cogniflex Sepia Image Lite classifier: a second, independent signal next to image_origin."""
 
     check_id = "generated_photo"
-    algorithm_version = 1
+    algorithm_version = 2
 
     def __init__(self, weights_dir: Path | None = None) -> None:
-        self._detector = ResnetDetector(weights_dir) if weights_dir is not None else None
+        self._detector = SepiaDetector(weights_dir) if weights_dir is not None else None
 
     def run(self, card: ProductCard) -> CheckResult:
         if not card.photos:
@@ -20,23 +20,22 @@ class GeneratedPhotoCheck:
         detector = self._detector
         if detector is None or not detector.available:
             return self._result(
-                CheckStatus.NOT_CHECKED, "WEIGHTS_MISSING", "Модели проверки фото из Cogniflex не установлены"
+                CheckStatus.NOT_CHECKED, "WEIGHTS_MISSING", "Модель проверки фото из Cogniflex не установлена"
             )
 
         unreadable_photo: int | None = None
         for index, photo in enumerate(card.photos, start=1):
             try:
-                prediction = detector.predict(photo.content)
+                probability = detector.probability(photo.content)
             except UnsupportedPhotoError:
                 if unreadable_photo is None:
                     unreadable_photo = index
                 continue
-            if prediction.generated:
-                model = "модель для фото с лицами" if prediction.face_model else "общая модель"
+            if probability >= GENERATED_PROBABILITY:
                 return self._result(
                     CheckStatus.WARNING,
                     "SIGNAL",
-                    f"Фото {index}: {model} нашла признаки генерации нейросетью, нужна ручная проверка",
+                    f"Фото {index}: найдены признаки генерации нейросетью, нужна ручная проверка",
                 )
         if unreadable_photo is not None:
             return self._result(
